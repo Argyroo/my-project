@@ -108,9 +108,11 @@ public class ElevatorActions {
         stop();
 
     }
-    // Εμφάνιση κατάστασης, του ορόφου που βρίσκεται και των επόμενων στάσεων
+    // Εμφάνιση κατάστασης, του ορόφου που βρίσκεται και κατεύθυνσης
     public void displayStatus() {
         System.out.println("Elevator ID: " + id);
         System.out.println("Current floor: " + currentfloor);
+        System.out.println("Elevator status: " + status);
+        System.out.println("Elevator direction: " + direction);
     }
 }
