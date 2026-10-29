@@ -2,6 +2,7 @@ public class ElevatorActions {
     //πεδια της κλάσης Elevator 
     private final String id;
     private int currentfloor;
+    private Integer targetfloor;
     private final int minfloor;
     private final int maxfloor;
     private String direction;
@@ -16,10 +17,11 @@ public class ElevatorActions {
 
         this.id = id;
         this.currentfloor = currentfloor;
+        this.targetfloor = null;
         this.minfloor = minfloor;
         this.maxfloor = maxfloor;
-        this.direction = "NONE";
-        this.status = "IDLE";
+        this.direction = "IDLE";
+        this.status = "STOPPED";
         this.doorsopen = false;
     }
     //getters για επικοινωνία μεταξύ κλάσεων
@@ -29,6 +31,10 @@ public class ElevatorActions {
     
     public int getCurrentfloor() {
         return currentfloor;
+    }
+
+    public Integer getTargetfloor() {
+        return targetfloor;
     }
     
     public int getMinfloor() {
@@ -77,10 +83,18 @@ public class ElevatorActions {
     public void closeDoors() {
         doorsopen = false;
     }
+
+    public String getDoorState() {
+        if (doorsopen == true) {
+            return "OPEN";
+        } else {
+            return "CLOSED";
+        }
+    }
     //στάση ανελκυστήρα
     public void stop(){
         status = "STOPPED";
-        direction = "NONE";
+        direction = "IDLE";
     }
     //μετακίνηση του ανελκυστήρα σε συγκεκριμένο όροφο
     public void moveToFloor(int floor) {
@@ -88,6 +102,8 @@ public class ElevatorActions {
             System.out.println("Cannot move to floor.");
             return;
         }
+
+        targetfloor = floor;
 
         if (currentfloor < floor && direction.equals("DOWN")) {
             stop();
@@ -106,13 +122,16 @@ public class ElevatorActions {
         }
 
         stop();
+        targetfloor = null;
 
     }
-    // Εμφάνιση κατάστασης, του ορόφου που βρίσκεται και κατεύθυνσης
+    // Εμφάνιση τρέχουσας κατάστασης ανελκυστήρα
     public void displayStatus() {
         System.out.println("Elevator ID: " + id);
         System.out.println("Current floor: " + currentfloor);
-        System.out.println("Elevator status: " + status);
+        System.out.println("Target floor: " + targetfloor);
+        System.out.println("Elevator motion status: " + status);
         System.out.println("Elevator direction: " + direction);
+        System.out.println("ELevator door status: " + getDoorState());
     }
 }
