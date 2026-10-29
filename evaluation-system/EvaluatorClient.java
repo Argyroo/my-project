@@ -15,7 +15,7 @@ public class EvaluatorClient {
                 .build();
     }
 
-    // Στέλνει εικονικό αίτημα επιβάτη στο Κεντρικό Σύστημα (POST /api/v1/dispatch)
+    // Στέλνει εικονικό αίτημα επιβάτη στο Κεντρικό Σύστημα
     public HttpResponse<String> sendDispatchRequest(int sourceFloor, int destinationFloor) throws Exception {
         String jsonBody = String.format("{\"sourceFloor\": %d, \"destinationFloor\": %d}", sourceFloor, destinationFloor);
 
@@ -28,7 +28,7 @@ public class EvaluatorClient {
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
-    // Ζητάει την κατάσταση ενός ανελκυστήρα (GET /api/v1/status)
+    // Ζητάει την κατάσταση ενός ανελκυστήρα
     public HttpResponse<String> getElevatorStatus(String host, int elevatorPort) throws Exception {
         String url = "http://" + host + ":" + elevatorPort + "/api/v1/status";
 
