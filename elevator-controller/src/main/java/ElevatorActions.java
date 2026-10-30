@@ -113,11 +113,25 @@ public class ElevatorActions {
 
         if (currentfloor < floor) {
             while (currentfloor < floor) {
+                int previousfloor = currentfloor;
                 moveUp();
+
+                if (previousfloor == currentfloor) {
+                    stop();
+                    targetfloor = null;
+                    throw new IllegalStateException("Elevator cannot move up.");
+                }
             }
         } else if (currentfloor > floor){
             while (currentfloor > floor){
+                int previousfloor = currentfloor;
                 moveDown();
+
+                if (currentfloor == previousfloor) {
+                    stop();
+                    targetfloor = null;
+                    throw new IllegalStateException("Elevator cannot move down.");
+                }
             } 
         }
 
