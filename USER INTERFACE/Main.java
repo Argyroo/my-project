@@ -20,5 +20,28 @@ public class Main {
         System.out.print("Εισάγετε τον όροφο προορισμού σας: ");
         int destinationFloor = scanner.nextInt();
 
+        try {
+            String jsonPayload = String.format("{\"sourceFloor\":%d,\"destinationFloor\":%d}", 
+                                               installationFloor, destinationFloor);
+
+            HttpClient client = HttpClient.newHttpClient();
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:8080/api/requests"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                    .build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                System.out.println(">>> " + response.body() + " <<<");
+            } else {
+                System.out.println("Σφάλμα διακομιστή: " + response.statusCode());
+            }
+        } catch (Exception e) {
+            System.out.println("Αποτυχία σύνδεσης: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
     }
 }
