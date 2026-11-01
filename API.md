@@ -47,7 +47,7 @@ GET       /api/v1/system/overview                Central Controller     Evaluati
 
 POST     /api/v1/evaluation/run                 Evaluation System       CLI
 
-POST    /api/v1/eventsEvaluation                SystemElevator              ControllerΑσύγχρονη 
+POST    /api/v1/events                         Evaluation System        Elevator Controller
 
 
 3. Αναλυτικές Προδιαγραφές Διεπαφών (API Endpoints)
@@ -255,7 +255,26 @@ Success Response (HTTP 200 OK):
     "energyConsumptionScore": 88.4
   }
 }
+### 3.6 Ειδοποιήσεις Γεγονότων σε Πραγματικό Χρόνο (Event-Driven Notifications)
 
+Διαδρομή: /api/v1/events  
+Μέθοδος: POST  
+Σκοπός: Ο ανελκυστήρας ειδοποιεί άμεσα το σύστημα αξιολόγησης για κρίσιμα συμβάντα (άφιξη, άνοιγμα/κλείσιμο θυρών) αποφεύγοντας την απώλεια πληροφορίας από το polling.
+
+α. Request Payload Schema & Example:
+```json
+{
+  "elevatorId": "B",
+  "type": "DOORS_OPENED",
+  "floor": 5,
+  "timestamp": 1730000000123
+}
+β. Success Response (HTTP 200 OK ή HTTP 204 No Content):
+
+JSON
+{
+  "acknowledged": true
+}
 
 4. Κώδικες Κατάστασης HTTP (HTTP Status Codes)
 
@@ -296,3 +315,12 @@ curl -i -X GET http://localhost:8082/api/v1/elevators/B/status
 curl -i -X POST http://localhost:8082/api/v1/elevators/B/destinations \
   -H "Content-Type: application/json" \
   -d '{"stopFloor": 10}'
+
+#### 3. Προσθήκη παραδείγματος cURL στην Ενότητα 5
+
+```bash
+Αποστολή γεγονότος ανοίγματος πόρτας:
+
+curl -i -X POST http://localhost:8083/api/v1/events \
+  -H "Content-Type: application/json" \
+  -d '{"elevatorId": "B", "type": "DOORS_OPENED", "floor": 5, "timestamp": 1730000000123}'
