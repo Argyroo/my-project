@@ -45,7 +45,9 @@ GET        /api/v1/elevators/{id}/status         Elevator Controller   Central /
 
 GET       /api/v1/system/overview                Central Controller     Evaluation System
 
-POST     /api/v1/evaluation/run             Evaluation System / Central  Evaluation System
+POST     /api/v1/evaluation/run                 Evaluation System       CLI
+
+POST    /api/v1/eventsEvaluation                SystemElevator              ControllerΑσύγχρονη 
 
 
 3. Αναλυτικές Προδιαγραφές Διεπαφών (API Endpoints)
