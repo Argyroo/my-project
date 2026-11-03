@@ -39,7 +39,7 @@ public class CentralService {
         return bestElevatorId;
     }
     /*υπαρχει λογοσ να γυρναμε τον tracker
-central service θα κανει ολη την δουλεια
+το central service θα κανει ολη την δουλεια
 public ElevatorTracker getTracker() {
 return tracker;
 }
