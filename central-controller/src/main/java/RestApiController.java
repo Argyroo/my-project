@@ -1,0 +1,104 @@
+package controller;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class RestApiController {
+
+    public static void startServer(CentralService centralService, ElevatorTracker tracker) {
+        try {
+            // Δημιουργία HTTP server στη θύρα 8080
+            HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+
+            // 1. Endpoint: POST /api/v1/dispatch (Αίτημα κλήσης ανελκυστήρα από χρήστη)
+            server.createContext("/api/v1/dispatch", exchange -> {
+                if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    exchange.sendResponseHeaders(405, -1); // Method Not Allowed
+                    return;
+                }
+
+                // Διάβασμα του request body (JSON)
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8));
+                StringBuilder body = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    body.append(line);
+                }
+
+                // Εξαγωγή sourceFloor και destinationFloor από το JSON
+                Integer sourceFloor = extractJsonInt(body.toString(), "sourceFloor");
+                Integer destinationFloor = extractJsonInt(body.toString(), "destinationFloor");
+
+                // Έλεγχος αν οι όροφοι είναι έγκυροι
+                if (sourceFloor == null || destinationFloor == null ||
+                        !centralService.isValidFloor(sourceFloor) || !centralService.isValidFloor(destinationFloor)) {
+                    sendResponse(exchange, 400, "{\"error\": \"Invalid or out of range floors\"}");
+                    return;
+                }
+
+                // Εύρεση καλύτερου ανελκυστήρα και ενημέρωση στάσης
+                ElevatorTracker.ElevatorInfo chosen = centralService.findBestElevator(sourceFloor);
+                centralService.notifyElevatorStop(chosen, destinationFloor);
+
+                // Δημιουργία JSON απάντησης
+                String jsonResponse = String.format(
+                        "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
+                        chosen.getId()
+                );
+                sendResponse(exchange, 200, jsonResponse);
+            });
+
+            // 2. Endpoint: GET /api/v1/system/overview (Γενική εικόνα συστήματος)
+            server.createContext("/api/v1/system/overview", exchange -> {
+                if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    exchange.sendResponseHeaders(405, -1);
+                    return;
+                }
+
+                // Επιστροφή κατάστασης από το tracker
+                String overviewJson = String.format(
+                        "{\"status\": \"All systems operational\", \"totalElevators\": %d}",
+                        tracker.getAllElevators().size()
+                );
+                sendResponse(exchange, 200, overviewJson);
+            });
+
+            server.setExecutor(null);
+            server.start();
+            System.out.println("Ο server του Central Controller ξεκίνησε επιτυχώς στη θύρα 8080...");
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Βοηθητική μέθοδος για την αποστολή HTTP απαντήσεων σε μορφή JSON
+    private static void sendResponse(HttpExchange exchange, int statusCode, String responseJson) throws IOException {
+        byte[] bytes = responseJson.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(statusCode, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    // Βοηθητική μέθοδος για την ανάγνωση ακεραίων τιμών από το JSON κείμενο
+    private static Integer extractJsonInt(String json, String key) {
+        Pattern pattern = Pattern.compile("\"" + key + "\"\\s*:\\s*(-?\\d+)");
+        Matcher matcher = pattern.matcher(json);
+        if (matcher.find()) {
+            return Integer.parseInt(matcher.group(1));
+        }
+        return null;
+    }
+}
