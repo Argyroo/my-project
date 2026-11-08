@@ -1,3 +1,5 @@
+package evaluator;
+
 public class Main {
     public static void main(String[] args) {
         // Παράμετροι γραμμής εντολών (με προεπιλεγμένες τιμές αν δεν δοθούν)
