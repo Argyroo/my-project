@@ -1,3 +1,4 @@
+package evaluator;
 import java.net.http.HttpResponse;
 import java.util.Random;
 import java.util.regex.Matcher;
@@ -38,6 +39,7 @@ public class ScenarioRunner {
                 Thread.sleep(delayMs);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                break;
             }
         }
 
