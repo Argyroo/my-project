@@ -1,6 +1,9 @@
 package controller;
 
-import java.util.List;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Objects;
 
 //Περιέχει τη λογική Destination Dispatch.
@@ -9,6 +12,7 @@ public class CentralService {
 
     private final ElevatorTracker tracker;
     private final int maxFloors;
+    private final HttpClient httpClient;
 
     public CentralService(ElevatorTracker tracker, int maxFloors) {
         this.tracker = Objects.requireNonNull(
@@ -19,42 +23,13 @@ public class CentralService {
                             + "the same number of floors.");
         }
         this.maxFloors = maxFloors;
+        this.httpClient = HttpClient.newHttpClient();
     }
 
     public boolean isValidFloor(int floor) {
         return floor >= 0 && floor < maxFloors;
     }
-// Αλγόριθμος Destination Dispatch
-
-    public String assignElevator(int pickupFloor, int destinationFloor) {
-        validateTrip(pickupFloor, destinationFloor);
-        String bestElevatorId = null;
-        int minDistance = Integer.MAX_VALUE;
- 
-// Αναζήτηση του καλύτερου ανελκυστήρα
-        for (ElevatorTracker.ElevatorInfo elevator : tracker.getAllElevators()) {
-            int currentFloor = elevator.getCurrentFloor();
-            if (!isValidFloor(currentFloor)) { continue; }
-            int distance = Math.abs(currentFloor - pickupFloor);
-            // On equal distance, keep the first elevator.
-            if (distance < minDistance) {
-                minDistance = distance;
-                bestElevatorId = elevator.getId();
-            }
-        }
-        if (bestElevatorId == null) {
-            throw new IllegalStateException(
-                    "No elevator with a valid recorded position was found.");
-        }
-
-// Εκτυπώνει στην οθόνη ποιο ασανσέρ επιλέχθηκε για την κλήση
-
-        System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: " + bestElevatorId);
-        return bestElevatorId;
-    }
-<<<<<<< HEAD
-    
-    private void validateTrip(int pickupFloor, int destinationFloor) {
+      public void validateTrip(int pickupFloor, int destinationFloor) {
         if (!isValidFloor(pickupFloor)) {
             throw new IllegalArgumentException(
                     "Invalid pickup floor: " + pickupFloor);
@@ -68,15 +43,48 @@ public class CentralService {
                     "Pickup and destination floors must be different.");
         }
     }
- 
+// Αλγόριθμος Destination Dispatch
+
+   public ElevatorTracker.ElevatorInfo findBestElevator(int pickupFloor) {
+        ElevatorTracker.ElevatorInfo best = null;
+        int minDistance = Integer.MAX_VALUE;
+
+        for (ElevatorTracker.ElevatorInfo elevator : tracker.getAllElevators()) {
+            int currentFloor = elevator.getCurrentFloor();
+            if (!isValidFloor(currentFloor)) { continue; }
+            int distance = Math.abs(currentFloor - pickupFloor);
+            if (distance < minDistance) {
+                minDistance = distance;
+                best = elevator;
+            }
+        }
+        return best;
+    }
+    public String assignElevator(int pickupFloor, int destinationFloor) {
+        validateTrip(pickupFloor, destinationFloor);
+        ElevatorTracker.ElevatorInfo chosen = findBestElevator(pickupFloor);
+        if (chosen == null) {
+            throw new IllegalStateException("No elevator with a valid recorded position was found.");
+        }
+        notifyElevatorStop(chosen, destinationFloor);
+        System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: " + chosen.getId());
+        return chosen.getId();
+    }
+
+    public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int destinationFloor) {
+        try {
+            String jsonPayload = String.format("{\"stopFloor\": %d}", destinationFloor);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:" + elevator.getPort() + "/api/v1/elevators/" + elevator.getId() + "/destinations"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                    .build();
+
+            httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding());
+        } catch (Exception e) {
+            System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId() + " στη θύρα " + elevator.getPort());
+        }
+    }
     public ElevatorTracker getTracker() { return tracker; }
     public int getMaxFloors() { return maxFloors; }
-=======
-    /*υπαρχει λογοσ να γυρναμε τον tracker
-το central service θα κανει ολη την δουλεια
-public ElevatorTracker getTracker() {
-return tracker;
-}
-     */
->>>>>>> 1de8221e18416217a859f4333b3e43f13a8d1831
 }
