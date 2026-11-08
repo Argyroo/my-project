@@ -1,6 +1,7 @@
-package gr.aueb.dmst.elevator;
+package controller;
 
 import java.util.List;
+import java.util.Objects;
 
 //Περιέχει τη λογική Destination Dispatch.
 //Υπολογίζει ποιος ανελκυστήρας είναι ο βέλτιστος για κάθε κλήση.
@@ -10,8 +11,14 @@ public class CentralService {
     private final int maxFloors;
 
     public CentralService(ElevatorTracker tracker, int maxFloors) {
+        this.tracker = Objects.requireNonNull(
+                tracker, "ElevatorTracker must not be null.");
+        if (maxFloors != tracker.getNumberOfFloors()) {
+            throw new IllegalArgumentException(
+                    "CentralService and ElevatorTracker must use "
+                            + "the same number of floors.");
+        }
         this.maxFloors = maxFloors;
-        this.tracker = tracker;
     }
 
     public boolean isValidFloor(int floor) {
@@ -20,28 +27,47 @@ public class CentralService {
 // Αλγόριθμος Destination Dispatch
 
     public String assignElevator(int pickupFloor, int destinationFloor) {
-        List<ElevatorTracker.ElevatorInfo> elevators = tracker.getAllElevators();
+        validateTrip(pickupFloor, destinationFloor);
         String bestElevatorId = null;
-        int minCost = Integer.MAX_VALUE;
-
+        int minDistance = Integer.MAX_VALUE;
+ 
 // Αναζήτηση του καλύτερου ανελκυστήρα
-        for (ElevatorTracker.ElevatorInfo elevator : elevators) { // Απλός υπολογισμός κόστους (απόσταση από τον όροφο κλήσης)
-
-            int distance = Math.abs(elevator.getCurrentFloor() - pickupFloor);
-            if (distance < minCost) {
-                minCost = distance;
+        for (ElevatorTracker.ElevatorInfo elevator : tracker.getAllElevators()) {
+            int currentFloor = elevator.getCurrentFloor();
+            if (!isValidFloor(currentFloor)) { continue; }
+            int distance = Math.abs(currentFloor - pickupFloor);
+            // On equal distance, keep the first elevator.
+            if (distance < minDistance) {
+                minDistance = distance;
                 bestElevatorId = elevator.getId();
             }
         }
+        if (bestElevatorId == null) {
+            throw new IllegalStateException(
+                    "No elevator with a valid recorded position was found.");
+        }
+
 // Εκτυπώνει στην οθόνη ποιο ασανσέρ επιλέχθηκε για την κλήση
 
         System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: " + bestElevatorId);
         return bestElevatorId;
     }
-    /*υπαρχει λογοσ να γυρναμε τον tracker
-central service θα κανει ολη την δουλεια
-public ElevatorTracker getTracker() {
-return tracker;
-}
-     */
+    
+    private void validateTrip(int pickupFloor, int destinationFloor) {
+        if (!isValidFloor(pickupFloor)) {
+            throw new IllegalArgumentException(
+                    "Invalid pickup floor: " + pickupFloor);
+        }
+        if (!isValidFloor(destinationFloor)) {
+            throw new IllegalArgumentException(
+                    "Invalid destination floor: " + destinationFloor);
+        }
+        if (pickupFloor == destinationFloor) {
+            throw new IllegalArgumentException(
+                    "Pickup and destination floors must be different.");
+        }
+    }
+ 
+    public ElevatorTracker getTracker() { return tracker; }
+    public int getMaxFloors() { return maxFloors; }
 }
