@@ -67,7 +67,7 @@ public class ElevatorTracker {
     }
  
     public boolean isValidFloor(int floor) {
-        return floor >= 0 && floor < numberOfFloors;
+        return floor >= 0 && floor < maxFloors;
     }
  
     public int getmaxFloors() { return maxFloors; }
