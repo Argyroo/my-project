@@ -45,19 +45,17 @@ public class RestApiController {
                     sendResponse(exchange, 400, "{\"error\": \"Invalid or out of range floors\"}");
                     return;
                 }
-
-                // Εύρεση καλύτερου ανελκυστήρα και ενημέρωση στάσης
-                ElevatorTracker.ElevatorInfo chosen = centralService.findBestElevator(sourceFloor);
-                centralService.notifyElevatorStop(chosen, destinationFloor);
-
-                // Δημιουργία JSON απάντησης
-                String jsonResponse = String.format(
-                        "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
-                        chosen.getId()
-                );
-                sendResponse(exchange, 200, jsonResponse);
+               try {
+                    String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
+                    String jsonResponse = String.format(
+                            "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
+                            assignedElevatorId
+                    );
+                    sendResponse(exchange, 200, jsonResponse);
+                } catch (Exception ex) {
+                    sendResponse(exchange, 400, "{\"error\": \"" + ex.getMessage() + "\"}");
+                }
             });
-
             // 2. Endpoint: GET /api/v1/system/overview (Γενική εικόνα συστήματος)
             server.createContext("/api/v1/system/overview", exchange -> {
                 if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
