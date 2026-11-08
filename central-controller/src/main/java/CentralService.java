@@ -52,6 +52,7 @@ public class CentralService {
         System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: " + bestElevatorId);
         return bestElevatorId;
     }
+<<<<<<< HEAD
     
     private void validateTrip(int pickupFloor, int destinationFloor) {
         if (!isValidFloor(pickupFloor)) {
@@ -70,4 +71,12 @@ public class CentralService {
  
     public ElevatorTracker getTracker() { return tracker; }
     public int getMaxFloors() { return maxFloors; }
+=======
+    /*υπαρχει λογοσ να γυρναμε τον tracker
+το central service θα κανει ολη την δουλεια
+public ElevatorTracker getTracker() {
+return tracker;
+}
+     */
+>>>>>>> 1de8221e18416217a859f4333b3e43f13a8d1831
 }
