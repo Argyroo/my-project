@@ -22,16 +22,16 @@ public class ElevatorTracker {
     }
 
     private final List<ElevatorInfo> elevators; //λίστα από αντικείμενα τύπου ElevatorInfo
-    private final int numberOfFloors;
+    private final int maxFloors;
     //υλοποίηση τησ κλασης ElevatorTracker
-    public ElevatorTracker(int numbElevators, int numberOfFloors) {
+    public ElevatorTracker(int numbElevators, int maxFloors) {
         if (numbElevators < 2 || numbElevators > 20 ) {
             throw new IllegalArgumentException("The number of elevators must be between 2 and 20");
         }
-        if (numberOfFloors < 3 || numberOfFloors > 200 ){
+        if (maxFloors < 3 || maxFloors > 200 ){
             throw new IllegalArgumentException("The number of floors must be between 3 and 200");
         }
-        this.numberOfFloors=numberOfFloors;
+        this.maxFloors = maxFloors;
         List<ElevatorInfo> entries = new ArrayList<>();
         for(int i=0; i < numbElevators; i++) {
         String id = String.valueOf((char) ('A' + i));
@@ -70,5 +70,5 @@ public class ElevatorTracker {
         return floor >= 0 && floor < numberOfFloors;
     }
  
-    public int getNumberOfFloors() { return numberOfFloors; }
+    public int getmaxFloors() { return maxFloors; }
 }
