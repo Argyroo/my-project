@@ -11,6 +11,9 @@
 
     <modules>
         <module>central-controller</module>
+        <module>user-interface</module>
+        <module>elevator-controller</module>
+        <module>evaluation-system</module>
     </modules>
 
     <properties>
