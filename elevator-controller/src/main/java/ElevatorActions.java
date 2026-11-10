@@ -23,12 +23,12 @@ public class ElevatorActions {
     private Status status;
     private boolean doorsopen;
     //array necessary for storing multiple upcoming destinations
-    private final Deque <Integer> pendingStops = new ArrayFeque <>();
+    private final Deque <Integer> pendingStops = new ArrayDeque <>();
 
     //δημιουργία κατασκευαστή
     public ElevatorActions(String id, int currentfloor, int minfloor, int maxfloor) {
         if (id == null || !id.matches("[A-Ta-t]")){
-            throw new IllegalArgumentException("Elevator ID must be from A to T.")
+            throw new IllegalArgumentException("Elevator ID must be from A to T.");
         }
         if (minfloor > maxfloor || currentfloor < minfloor || currentfloor > maxfloor) {
             throw new IllegalArgumentException("Invalid elevator floor configuration.");
@@ -39,8 +39,8 @@ public class ElevatorActions {
         this.targetfloor = null;
         this.minfloor = minfloor;
         this.maxfloor = maxfloor;
-        this.direction = IDLE;
-        this.status = STOPPED;
+        this.direction = Direction.IDLE;
+        this.status = Status.STOPPED;
         this.doorsopen = false;
     }
     //getters για επικοινωνία μεταξύ κλάσεων
@@ -64,11 +64,11 @@ public class ElevatorActions {
         return maxfloor;
     }
     
-    public synchronized String getDirection() {
+    public synchronized Direction getDirection() {
         return direction;
     }
     
-    public synchronized String getStatus() {
+    public synchronized Status getStatus() {
         return status;
     }
     
@@ -81,7 +81,7 @@ public class ElevatorActions {
     }
 
     //adds pickup and destination
-    public synchronaized void addTrip(int pickupFloor, int destination) {
+    public synchronized void addTrip(int pickupFloor, int destinationFloor) {
         validateFloor(pickupFloor);
         validateFloor(destinationFloor);
         if (pickupFloor == destinationFloor) {
@@ -109,15 +109,10 @@ public class ElevatorActions {
             stop();
             return;
         }
-        
-        if (currentfloor == null) {
-            stop();
-            return;
-        }
-
+       
         if (currentfloor < targetfloor){
             direction = Direction.UP;
-            currentfloor++
+            currentfloor++;
         } else if (currentfloor > targetfloor) {
             direction = Direction.DOWN;
             currentfloor--;
@@ -131,8 +126,8 @@ public class ElevatorActions {
     }
 
     public synchronized void openDoors() {
-        if (status ==STATUS.MOVING) {
-            throw new IllegalStateException("Cannot open doors while moving.")
+        if (status ==Status.MOVING) {
+            throw new IllegalStateException("Cannot open doors while moving.");
         }
         doorsopen = true;
     }
@@ -152,8 +147,8 @@ public class ElevatorActions {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("id", id);
         snapshot.put("currentfloor", currentfloor);
-        snapshot.put("targetfloor", currentFloor);
-        snapshot.put("targetFloor", targetFloor);
+        snapshot.put("targetfloor", currentfloor);
+        snapshot.put("targetFloor", targetfloor);
         snapshot.put("direction", direction.name());
         snapshot.put("status", status.name());
         snapshot.put("doorState", getDoorState());
@@ -167,8 +162,8 @@ public class ElevatorActions {
     }
 
     private void validateFloor(int floor) {
-        if floor < minfloor || floor > maxfloor) {
-            throw new IllegalArgumentException("Floor must be between " + minfloor " and " + maxfloor + " . ");
+        if (floor < minfloor || floor > maxfloor) {
+            throw new IllegalArgumentException("Floor must be between " + minfloor + " and " + maxfloor + " . ");
         }
     }
 }
