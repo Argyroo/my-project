@@ -1,5 +1,5 @@
-Public class Main {
-    public static void main(String{} args) {
+public class Main {
+    public static void main(String[] args) {
         //Ελεγχος αν δοθηκε elevator ID
         if (args.length == 0) {
             System.out.println("Please provide elevator ID");
@@ -7,7 +7,7 @@ Public class Main {
         }
 
         //λαβη αναγνωριστικού από τη γραμμή εντολων
-        String elevatorId = args[0];
+        String elevatorID = args[0];
 
         //ελεγχος εγκυρότητας αναγνωριστικού
         if (!elevatorID.matches("[A-Ta-t")) {
