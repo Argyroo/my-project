@@ -70,5 +70,5 @@ public class ElevatorTracker {
         return floor >= 0 && floor < maxFloors;
     }
  
-    public int getmaxFloors() { return maxFloors; }
+    public int getMaxFloors() { return maxFloors; }
 }
