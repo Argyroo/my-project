@@ -88,7 +88,7 @@ public class ElevatorActions {
             throw new IllegalArgumentException("Pickup and destination floors must be different.");
         }
         pendingStops.addLast(pickupFloor);
-        pendingStops(destinationFloor);
+        pendingStops.addLast(destinationFloor);
     }
 
     //Queues a destination
@@ -165,5 +165,8 @@ public class ElevatorActions {
         if (floor < minfloor || floor > maxfloor) {
             throw new IllegalArgumentException("Floor must be between " + minfloor + " and " + maxfloor + " . ");
         }
+    }
+    public Object getNextStops() {
+    return "";
     }
 }
