@@ -17,7 +17,7 @@ public class CentralService {
     public CentralService(ElevatorTracker tracker, int maxFloors) {
         this.tracker = Objects.requireNonNull(
                 tracker, "ElevatorTracker must not be null.");
-        if (maxFloors != tracker.getNumberOfFloors()) {
+        if (maxFloors != tracker.getMaxFloors()) {
             throw new IllegalArgumentException(
                     "CentralService and ElevatorTracker must use "
                             + "the same number of floors.");
