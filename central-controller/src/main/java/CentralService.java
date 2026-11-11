@@ -15,16 +15,11 @@ public class CentralService {
     private final HttpClient httpClient;
 
     public CentralService(ElevatorTracker tracker, int maxFloors) {
-        this.tracker = Objects.requireNonNull(
-                tracker, "ElevatorTracker must not be null.");
-        if (maxFloors != tracker.getMaxFloors()) {
-            throw new IllegalArgumentException(
-                    "CentralService and ElevatorTracker must use "
-                            + "the same number of floors.");
-        }
-        this.maxFloors = maxFloors;
-        this.httpClient = HttpClient.newHttpClient();
-    }
+    this.tracker = Objects.requireNonNull(
+            tracker, "ElevatorTracker must not be null.");
+    this.maxFloors = maxFloors;
+    this.httpClient = HttpClient.newHttpClient();
+       }
 
     public boolean isValidFloor(int floor) {
         return floor >= 0 && floor < maxFloors;
