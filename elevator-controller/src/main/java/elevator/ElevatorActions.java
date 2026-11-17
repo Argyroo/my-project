@@ -1,3 +1,4 @@
+
 package elevator;
 
 import java.util.ArrayDeque;
@@ -10,9 +11,9 @@ import java.util.Locale;
 import java.util.Map;
 
 public class ElevatorActions {
-    //πεδια της κλάσης Elevator
-    public enum Direction { UP, DOWN, IDLE };
-    public enum Status { MOVING, STOPPED };
+    // πεδία της κλάσης Elevator
+    public enum Direction { UP, DOWN, IDLE }
+    public enum Status { MOVING, STOPPED }
 
     private final String id;
     private int currentfloor;
@@ -22,12 +23,13 @@ public class ElevatorActions {
     private Direction direction;
     private Status status;
     private boolean doorsopen;
-    //array necessary for storing multiple upcoming destinations
-    private final Deque <Integer> pendingStops = new ArrayDeque <>();
 
-    //δημιουργία κατασκευαστή
+    // Stores upcoming destinations
+    private final Deque<Integer> pendingStops = new ArrayDeque<>();
+
+    // δημιουργία κατασκευαστή
     public ElevatorActions(String id, int currentfloor, int minfloor, int maxfloor) {
-        if (id == null || !id.matches("[A-Ta-t]")){
+        if (id == null || !id.matches("[A-Ta-t]")) {
             throw new IllegalArgumentException("Elevator ID must be from A to T.");
         }
         if (minfloor > maxfloor || currentfloor < minfloor || currentfloor > maxfloor) {
@@ -43,11 +45,12 @@ public class ElevatorActions {
         this.status = Status.STOPPED;
         this.doorsopen = false;
     }
-    //getters για επικοινωνία μεταξύ κλάσεων
+
+    // getters για επικοινωνία μεταξύ κλάσεων
     public String getId() {
         return id;
     }
-    
+
     public synchronized int getCurrentfloor() {
         return currentfloor;
     }
@@ -55,50 +58,52 @@ public class ElevatorActions {
     public synchronized Integer getTargetfloor() {
         return targetfloor;
     }
-    
+
     public int getMinfloor() {
         return minfloor;
     }
-    
+
     public int getMaxfloor() {
         return maxfloor;
     }
-    
+
     public synchronized Direction getDirection() {
         return direction;
     }
-    
+
     public synchronized Status getStatus() {
         return status;
     }
-    
+
     public synchronized boolean isDoorsopen() {
         return doorsopen;
     }
-    
-    public synchronized String getDoorState(){
+
+    public synchronized String getDoorState() {
         return doorsopen ? "OPEN" : "CLOSED";
     }
 
-    //adds pickup and destination
+    // Adds pickup and destination
     public synchronized void addTrip(int pickupFloor, int destinationFloor) {
         validateFloor(pickupFloor);
         validateFloor(destinationFloor);
         if (pickupFloor == destinationFloor) {
-            throw new IllegalArgumentException("Pickup and destination floors must be different.");
+            throw new IllegalArgumentException(
+                "Pickup and destination floors must be different."
+            );
         }
         pendingStops.addLast(pickupFloor);
         pendingStops.addLast(destinationFloor);
     }
 
-    //Queues a destination
+    // Queues a destination
     public synchronized void moveToFloor(int floor) {
         validateFloor(floor);
         pendingStops.addLast(floor);
     }
 
-    //close open doors or move to one floor
-    //Arrival stops movement and opens doors
+    // Closes open doors or moves one floor per step
+    // Arrival stops movement and opens doors
     public synchronized void step() {
         if (doorsopen) {
             doorsopen = false;
@@ -106,19 +111,25 @@ public class ElevatorActions {
         }
 
         if (targetfloor == null) {
-            stop();
-            return;
+            targetfloor = pendingStops.pollFirst();
+
+            if (targetfloor == null) {
+                stop();
+                return;
+            }
         }
-       
-        if (currentfloor < targetfloor){
+
+        if (currentfloor < targetfloor) {
             direction = Direction.UP;
+            status = Status.MOVING;
             currentfloor++;
         } else if (currentfloor > targetfloor) {
             direction = Direction.DOWN;
+            status = Status.MOVING;
             currentfloor--;
         }
 
-        if (currentfloor == targetfloor){
+        if (currentfloor == targetfloor) {
             stop();
             targetfloor = null;
             doorsopen = true;
@@ -126,24 +137,30 @@ public class ElevatorActions {
     }
 
     public synchronized void openDoors() {
-        if (status ==Status.MOVING) {
+        if (status == Status.MOVING) {
             throw new IllegalStateException("Cannot open doors while moving.");
         }
         doorsopen = true;
     }
 
     public synchronized void closeDoors() {
-       doorsopen = false;
+        doorsopen = false;
     }
 
-    //does not cancel queued work. a later step can reumse movement
+    // Does not cancel queued work; a later step can resume movement
     public synchronized void stop() {
-        status =Status.STOPPED;
+        status = Status.STOPPED;
         direction = Direction.IDLE;
     }
 
-    //captures all status fields under the same lock
-    public synchronized Map<String, Object> getStatusSnapshot(){
+    public synchronized List<Integer> getNextStops() {
+        return Collections.unmodifiableList(
+            new ArrayList<>(pendingStops)
+        );
+    }
+
+    // Captures all status fields under the same lock
+    public synchronized Map<String, Object> getStatusSnapshot() {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("id", id);
         snapshot.put("currentfloor", currentfloor);
@@ -163,10 +180,9 @@ public class ElevatorActions {
 
     private void validateFloor(int floor) {
         if (floor < minfloor || floor > maxfloor) {
-            throw new IllegalArgumentException("Floor must be between " + minfloor + " and " + maxfloor + " . ");
+            throw new IllegalArgumentException(
+                "Floor must be between " + minfloor + " and " + maxfloor + "."
+            );
         }
-    }
-    public Object getNextStops() {
-    return "";
     }
 }
