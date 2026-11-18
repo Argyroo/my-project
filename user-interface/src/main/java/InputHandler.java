@@ -1,4 +1,4 @@
-package client;
+package userinterface;
 
 import java.util.Scanner;
 

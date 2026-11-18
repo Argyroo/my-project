@@ -1,4 +1,4 @@
-package client;
+package userinterface;
 
 import java.net.URI;
 import java.net.http.HttpClient;
