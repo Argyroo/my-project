@@ -8,10 +8,16 @@ import java.net.http.HttpResponse;
 public class CentralClient {
 
     private static final String SERVER_URL = "http://localhost:8080/api/requests";
-
-    /**
-     * Στέλνει το αίτημα ανελκυστήρα στον Κεντρικό Ελεγκτή μέσω REST API (POST).
+/**
+     * Στέλνει ένα αίτημα κλήσης ανελκυστήρα στον Κεντρικό Ελεγκτή μέσω REST API.
+     * Δημιουργεί ένα JSON payload με τον όροφο εγκατάστασης και προορισμού 
+     * και εκτελεί HTTP POST αίτημα.
+     *
+     * @param installationFloor Ο όροφος όπου βρίσκεται ο χρήστης (source floor).
+     * @param destinationFloor  Ο όροφος στον οποίο επιθυμεί να μεταβεί ο χρήστης (destination floor).
+     * @return Το μήνυμα απάντησης από τον διακομιστή (response body) ή μήνυμα σφάλματος σε περίπτωση αποτυχίας.
      */
+   
     public String sendRequest(int installationFloor, int destinationFloor) {
         try {
             // Δημιουργία του JSON payload
