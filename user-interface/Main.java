@@ -7,6 +7,13 @@ import java.net.http.HttpResponse;
 import java.util.Scanner;
 
 public class Main {
+    /**
+     * Το σημείο εισόδου (entry point) της εφαρμογής τερματικού χρήστη (CLI UI).
+     * Διαβάζει τον όροφο εγκατάστασης από τα ορίσματα εκτέλεσης (args) και 
+     * ζητάει από τον χρήστη τον όροφο προορισμού μέσω κονσόλας.
+     *
+     * @param args Τα ορίσματα γραμμής εντολών. Αναμένεται τουλάχιστον ο όροφος εγκατάστασης.
+     */
     public static void main(String[] args) {
         if (args.length < 1) {
             System.out.println("Σφάλμα! Χρήση: java client.Main <όροφος_εγκατάστασης>");
