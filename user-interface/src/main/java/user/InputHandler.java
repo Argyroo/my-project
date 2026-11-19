@@ -1,5 +1,4 @@
-package client;
-
+package user;
 import java.util.Scanner;
 
 public class InputHandler {

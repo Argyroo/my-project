@@ -31,8 +31,11 @@ public class ElevatorServer {
 
                 if ("GET".equals(method)) {
                     // Επιστροφή της κατάστασης του ασανσέρ σε μορφή JSON
-                    String response = String.format("{\"floor\": %d, \"moving\": %b}", 
-                            elevator.getCurrentFloor(), elevator.isMoving());
+                    String response = String.format(
+                    "{\"floor\": %d, \"moving\": %b}",
+                    elevator.getCurrentfloor(),
+                    elevator.getStatus() == ElevatorActions.Status.MOVING
+                    );
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(200, response.getBytes(StandardCharsets.UTF_8).length);
                     OutputStream os = exchange.getResponseBody();
@@ -71,6 +74,4 @@ public class ElevatorServer {
         server.start();
         System.out.println("ElevatorServer started on port " + port);
     }
-} {
-    
 }

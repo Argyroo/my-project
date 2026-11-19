@@ -1,0 +1,56 @@
+package controller;
+
+//ΔΗΜΙΟΥΡΓΙΑ ΜΟΝΑΔΑΣ ΔΟΚΙΜΩΝ for CentralServiceTest
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CentralServiceTest {
+
+    private ElevatorTracker tracker;
+    private CentralService service;
+
+    @BeforeEach
+    void setUp() {
+        tracker = new ElevatorTracker(3, 10);
+        service = new CentralService(tracker, 10);
+    }
+
+    @Test
+    void testFindBestElevatorChoosesClosest() {
+        tracker.updateFloor("A", 0);
+        tracker.updateFloor("B", 7);
+        tracker.updateFloor("C", 4);
+
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(6);
+        assertNotNull(best);
+        assertEquals("B", best.getId());
+    }
+
+    @Test
+    void testFindBestElevatorTieBreakerKeepsFirst() {
+        tracker.updateFloor("A", 2);
+        tracker.updateFloor("B", 6);
+        tracker.updateFloor("C", 9);
+
+        // Απόσταση 2 και από τον A και από τον B -> πρέπει να κρατήσει τον A
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(4);
+        assertEquals("A", best.getId());
+    }
+
+    @Test
+    void testAssignElevatorReturnsCorrectId() {
+        tracker.updateFloor("A", 1);
+        tracker.updateFloor("B", 8);
+
+        String assigned = service.assignElevator(7, 2);
+        assertEquals("B", assigned);
+    }
+
+    @Test
+    void testValidateTripRejectsSameOrInvalidFloors() {
+        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(3, 3));
+        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(-1, 5));
+        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(2, 12));
+    }
+}
