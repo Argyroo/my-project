@@ -1,5 +1,6 @@
 package elevator;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -20,6 +21,13 @@ public class ElevatorServerTest {
         server = new ElevatorServer(testPort, elevator);
         server.start();
         client = HttpClient.newHttpClient();
+    }
+
+    @After
+    public void tearDown() {
+        if (server != null) {
+            server.stop();
+        }
     }
         @Test
     public void testGetElevator() throws Exception {
