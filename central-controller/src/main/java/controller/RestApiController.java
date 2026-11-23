@@ -3,6 +3,8 @@ package controller;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import exceptions.InvalidFloorException;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -52,8 +54,11 @@ public class RestApiController {
                             assignedElevatorId
                     );
                     sendResponse(exchange, 200, jsonResponse);
-                } catch (Exception ex) {
+                } catch (InvalidFloorException ex) {
                     sendResponse(exchange, 400, "{\"error\": \"" + ex.getMessage() + "\"}");
+                }
+                 catch (Exception ex) {
+                    sendResponse(exchange, 500, "{\"error\": \"" + ex.getMessage() + "\"}");
                 }
             });
             // 2. Endpoint: GET /api/v1/system/overview (Γενική εικόνα συστήματος)

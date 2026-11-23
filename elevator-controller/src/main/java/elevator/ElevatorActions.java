@@ -1,4 +1,3 @@
-
 package elevator;
 
 import java.util.ArrayDeque;
@@ -12,8 +11,13 @@ import java.util.Map;
 
 public class ElevatorActions {
     // πεδία της κλάσης Elevator
-    public enum Direction { UP, DOWN, IDLE }
-    public enum Status { MOVING, STOPPED }
+    public enum Direction {
+        UP, DOWN, IDLE
+    }
+
+    public enum Status {
+        MOVING, STOPPED
+    }
 
     private final String id;
     private int currentfloor;
@@ -89,8 +93,7 @@ public class ElevatorActions {
         validateFloor(destinationFloor);
         if (pickupFloor == destinationFloor) {
             throw new IllegalArgumentException(
-                "Pickup and destination floors must be different."
-            );
+                    "Pickup and destination floors must be different.");
         }
         pendingStops.addLast(pickupFloor);
         pendingStops.addLast(destinationFloor);
@@ -155,8 +158,7 @@ public class ElevatorActions {
 
     public synchronized List<Integer> getNextStops() {
         return Collections.unmodifiableList(
-            new ArrayList<>(pendingStops)
-        );
+                new ArrayList<>(pendingStops));
     }
 
     // Captures all status fields under the same lock
@@ -181,8 +183,7 @@ public class ElevatorActions {
     private void validateFloor(int floor) {
         if (floor < minfloor || floor > maxfloor) {
             throw new IllegalArgumentException(
-                "Floor must be between " + minfloor + " and " + maxfloor + "."
-            );
+                    "Floor must be between " + minfloor + " and " + maxfloor + ".");
         }
     }
 }
