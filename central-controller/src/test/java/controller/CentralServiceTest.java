@@ -74,4 +74,12 @@ class CentralServiceTest {
         assertNotNull(best);
         assertEquals("B", best.getId());
     }  
+    @Test
+    void testAssignElevatorAcceptsBoundaryFloors() throws InvalidFloorException {
+        tracker.updateFloor("A", 0);
+        tracker.updateFloor("B", 9);
+
+        String assigned = service.assignElevator(0, 9);
+        assertEquals("A", assigned);
+    }
 }
