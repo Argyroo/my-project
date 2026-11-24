@@ -52,11 +52,14 @@ class CentralServiceTest {
         assertEquals("B", assigned);
     }
 
+  
     @ParameterizedTest
     @CsvSource({
         "3, 3",
         "-1, 5",
-        "2, 12"
+        "5, -1",
+        "2, 12",
+        "12, 2"
     })
     void testValidateTripRejectsSameOrInvalidFloors(int fromFloor, int toFloor) {
         assertThrows(InvalidFloorException.class, () -> service.assignElevator(fromFloor, toFloor));
