@@ -32,13 +32,14 @@ public class RestApiController {
                 }
 
                 // Διάβασμα του request body (JSON)
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8));
-                StringBuilder body = new StringBuilder();
+               StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     body.append(line);
-                }
+                 }
+            } 
 
                 // Εξαγωγή sourceFloor και destinationFloor από το JSON
                 Integer sourceFloor = extractJsonInt(body.toString(), "sourceFloor");
@@ -49,6 +50,10 @@ public class RestApiController {
                         !centralService.isValidFloor(sourceFloor) || !centralService.isValidFloor(destinationFloor)) {
                     sendResponse(exchange, 400, "{\"error\": \"Invalid or out of range floors\"}");
                     return;
+                }
+                if (sourceFloor.equals(destinationFloor)) {
+                    sendResponse(exchange, 400, "{\"error\": \"Source and destination floors cannot be the same\"}");
+                     return;
                 }
                try {
                     String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
@@ -101,7 +106,7 @@ public class RestApiController {
 
     // Βοηθητική μέθοδος για την ανάγνωση ακεραίων τιμών από το JSON κείμενο
     private static Integer extractJsonInt(String json, String key) {
-        Pattern pattern = Pattern.compile("\"" + key + "\"\\s*:\\s*(-?\\d+)");
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
         Matcher matcher = pattern.matcher(json);
         if (matcher.find()) {
             return Integer.parseInt(matcher.group(1));
