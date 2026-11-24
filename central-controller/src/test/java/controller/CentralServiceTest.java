@@ -64,4 +64,14 @@ class CentralServiceTest {
     void testValidateTripRejectsSameOrInvalidFloors(int fromFloor, int toFloor) {
         assertThrows(InvalidFloorException.class, () -> service.assignElevator(fromFloor, toFloor));
     }
+  @Test
+    void testFindBestElevatorWhenAlreadyOnPickupFloor() {
+        tracker.updateFloor("A", 1);
+        tracker.updateFloor("B", 5);
+        tracker.updateFloor("C", 9);
+
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
+        assertNotNull(best);
+        assertEquals("B", best.getId());
+    }  
 }
