@@ -82,4 +82,10 @@ class CentralServiceTest {
         String assigned = service.assignElevator(0, 9);
         assertEquals("A", assigned);
     }
+    @Test
+    void testFindBestElevatorWhenAllAtSameFloor() {
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
+        assertNotNull(best);
+        assertEquals("A", best.getId());
+    }
 }
