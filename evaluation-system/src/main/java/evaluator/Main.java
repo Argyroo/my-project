@@ -2,7 +2,7 @@ package evaluator;
 
 public class Main {
     public static void main(String[] args) {
-        // Παράμετροι γραμμής εντολών (με προεπιλεγμένες τιμές αν δεν δοθούν)
+        // Παράμετροι γραμμής εντολών (με προεπιλεγμένες τιμές στην περίπτωση που δεν δοθούν)
         // Χρήση: java Main <ΣΕΝΑΡΙΟ> <ΠΛΗΘΟΣ_ΚΛΗΣΕΩΝ> <ΟΡΟΦΟΙ> <ΚΑΘΥΣΤΕΡΗΣΗ_MS>
         String scenario = args.length > 0 ? args[0] : "MORNING_RUSH";
         int numRequests = args.length > 1 ? Integer.parseInt(args[1]) : 10;
