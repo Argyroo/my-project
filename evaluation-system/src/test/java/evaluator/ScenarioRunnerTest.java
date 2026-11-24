@@ -13,7 +13,7 @@ class ScenarioRunnerTest {
 
         assertDoesNotThrow(() -> {
             runner.runScenario("MORNING RUSH", 2, 10, 0);
-        }, "To MORNING RUSH prepei na ektelenetai omala");
+        }, "To MORNING RUSH πρέπει να εκτελείται κανονικά");
     }
 
     @Test
@@ -24,6 +24,6 @@ class ScenarioRunnerTest {
 
         assertDoesNotThrow(() -> {
             runner.runScenario("PEAK_HOURS", 2, 10, 0);
-        }, "Ta alla senaria prepei na ektelountai kanonika");
+        }, "Τα άλλα σενάρια πρέπει να εκτελούνται κανονικά");
     }
 }

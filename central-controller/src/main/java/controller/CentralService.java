@@ -24,7 +24,7 @@ public class CentralService {
        }
 
     public boolean isValidFloor(int floor) {
-        return floor >= 0 && floor <= maxFloors;
+        return tracker.isValidFloor(floor);
     }
       public void validateTrip(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         if (!isValidFloor(pickupFloor)) {
@@ -63,26 +63,33 @@ public class CentralService {
         if (chosen == null) {
             throw new IllegalStateException("No elevator with a valid recorded position was found.");
         }
+        // Αν δεν είναι ήδη στον όροφο κλήσης, πηγαίνει πρώτα εκεί για παραλαβή
+        if (chosen.getCurrentFloor() != pickupFloor) {
+            notifyElevatorStop(chosen, pickupFloor);
+        }
+        // Μετά προσθέτει και τον τελικό προορισμό
         notifyElevatorStop(chosen, destinationFloor);
         System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: " + chosen.getId());
         return chosen.getId();
     }
 
-    public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int destinationFloor) {
-        try {
-            String jsonPayload = String.format("{\"stopFloor\": %d}", destinationFloor);
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:" + elevator.getPort() + "/api/v1/elevators/" + elevator.getId() + "/destinations"))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-                    .build();
+public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int stopFloor) {
+    String jsonPayload = String.format("{\"stopFloor\": %d}", stopFloor);
+    URI uri = URI.create("http://localhost:" + elevator.getPort() + "/api/v1/elevators/" + elevator.getId() + "/destinations");
 
-            httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding());
-        } catch (Exception e) {
-            System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId() + " στη θύρα " + elevator.getPort());
-            System.err.println(e);
-        }
-    }
+    HttpRequest request = HttpRequest.newBuilder()
+            .uri(uri)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+            .build();
+
+    httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+            .exceptionally(ex -> {
+                System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId()
+                        + " στη θύρα " + elevator.getPort() + ": " + ex.getMessage());
+                return null;
+            });
+}
     public ElevatorTracker getTracker() { return tracker; }
     public int getMaxFloors() { return maxFloors; }
 }

@@ -6,7 +6,7 @@ public class Main {
             System.out.println("Χρήση: java controller.Main <num_elevators> <num_floors>");
             System.exit(1);
         }
-
+        try {
         int numbElevators = Integer.parseInt(args[0]);
         int maxFloors = Integer.parseInt(args[1]);
 
@@ -18,5 +18,13 @@ public class Main {
 
         // Εκκίνηση REST API (ή ενσωματωμένου server)
         RestApiController.startServer(centralService, tracker);
+        } catch (NumberFormatException e) {
+            System.err.println("Σφάλμα: Οι παράμετροι πρέπει να είναι ακέραιοι αριθμοί.");
+            System.exit(1);
+        } catch (IllegalArgumentException e) {
+            // Πιάνει τα validation errors από τον constructor του ElevatorTracker
+            System.err.println("Σφάλμα παραμέτρων: " + e.getMessage());
+            System.exit(1);
+        }
     }
 }

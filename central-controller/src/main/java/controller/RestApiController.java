@@ -2,7 +2,6 @@ package controller;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-
 import exceptions.InvalidFloorException;
 
 import java.io.BufferedReader;
@@ -13,9 +12,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
+/**
+ * Υλοποιεί το REST API του Central Controller για την επικοινωνία
+ * με εξωτερικούς clients (π.χ. πίνακες κλήσης ορόφων ή monitoring dashboard).
+ */
 public class RestApiController {
-
+//Εκκινεί τον ενσωματωμένο HTTP Server στη θύρα 8080 και ορίζει τα διαθέσιμα endpoints.
     public static void startServer(CentralService centralService, ElevatorTracker tracker) {
         try {
             // Δημιουργία HTTP server στη θύρα 8080
@@ -25,17 +27,19 @@ public class RestApiController {
             server.createContext("/api/v1/dispatch", exchange -> {
                 if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                     exchange.sendResponseHeaders(405, -1); // Method Not Allowed
+                    exchange.close();
                     return;
                 }
 
                 // Διάβασμα του request body (JSON)
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8));
-                StringBuilder body = new StringBuilder();
+               StringBuilder body = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     body.append(line);
-                }
+                 }
+            } 
 
                 // Εξαγωγή sourceFloor και destinationFloor από το JSON
                 Integer sourceFloor = extractJsonInt(body.toString(), "sourceFloor");
@@ -46,6 +50,10 @@ public class RestApiController {
                         !centralService.isValidFloor(sourceFloor) || !centralService.isValidFloor(destinationFloor)) {
                     sendResponse(exchange, 400, "{\"error\": \"Invalid or out of range floors\"}");
                     return;
+                }
+                if (sourceFloor.equals(destinationFloor)) {
+                    sendResponse(exchange, 400, "{\"error\": \"Source and destination floors cannot be the same\"}");
+                     return;
                 }
                try {
                     String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
@@ -65,6 +73,7 @@ public class RestApiController {
             server.createContext("/api/v1/system/overview", exchange -> {
                 if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                     exchange.sendResponseHeaders(405, -1);
+                    exchange.close();
                     return;
                 }
 
@@ -88,7 +97,7 @@ public class RestApiController {
     // Βοηθητική μέθοδος για την αποστολή HTTP απαντήσεων σε μορφή JSON
     private static void sendResponse(HttpExchange exchange, int statusCode, String responseJson) throws IOException {
         byte[] bytes = responseJson.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(statusCode, bytes.length);
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
@@ -97,7 +106,7 @@ public class RestApiController {
 
     // Βοηθητική μέθοδος για την ανάγνωση ακεραίων τιμών από το JSON κείμενο
     private static Integer extractJsonInt(String json, String key) {
-        Pattern pattern = Pattern.compile("\"" + key + "\"\\s*:\\s*(-?\\d+)");
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
         Matcher matcher = pattern.matcher(json);
         if (matcher.find()) {
             return Integer.parseInt(matcher.group(1));

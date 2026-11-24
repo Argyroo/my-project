@@ -23,11 +23,11 @@ public class ScenarioRunner {
             int destFloor = 1;
 
             if ("MORNING_RUSH".equalsIgnoreCase(scenarioType)) {
-                // Όλοι ξεκινούν από το ισόγειο (0) και πάνε σε τυχαίο όροφο
+                // Όλοι ξεκινούν από το ισόγειο (0) και πάνε σε έναν τυχαίο όροφο
                 sourceFloor = 0;
                 destFloor = 1 + random.nextInt(maxFloors - 1);
             } else {
-                // Τυχαίοι όροφοι αφετηρίας και προορισμού
+                // Τυχαίοι όροφοι (αφετηρίας και προορισμού)
                 sourceFloor = random.nextInt(maxFloors);
                 do {
                     destFloor = random.nextInt(maxFloors);
