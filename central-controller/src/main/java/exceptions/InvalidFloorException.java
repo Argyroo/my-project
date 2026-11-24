@@ -1,6 +1,4 @@
 package exceptions;
-
-
 /**
  * 
  * InvalidFloorException
@@ -13,7 +11,6 @@ public class InvalidFloorException extends Exception {
     public InvalidFloorException() {
         super();
     }
-
     /**
      * Constructs an {@code InvalidFloorException} with the specified detail message.
      *
@@ -47,7 +44,6 @@ public class InvalidFloorException extends Exception {
     public InvalidFloorException(String message, Throwable cause) {
         super(message, cause);
     }
-
     /**
      * Constructs an {@code InvalidFloorException} with the specified cause and a
      * detail message of {@code (cause==null ? null : cause.toString())}
