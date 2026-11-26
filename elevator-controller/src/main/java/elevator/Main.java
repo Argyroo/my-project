@@ -8,7 +8,8 @@ import java.util.concurrent.TimeUnit;
 
 public class Main {
     public static void main(String[] args) {
-
+    private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
+    private static final String CENTRAL_BASE_URL = "http://localhost:8080/api/v1/elevators/";
         // Ελεγχος αν δοθηκε elevator ID
         if (args.length == 0) {
             System.out.println("Please provide elevator ID");
@@ -62,5 +63,20 @@ public class Main {
                 System.err.println("Error during elevator step: " + e.getMessage());
             }
         }, 1, 1, TimeUnit.SECONDS);
+          private static void notifyCentralFloorUpdate(String elevatorId, int newFloor) {
+            String json = String.format("{\"floor\": %d}", newFloor);
+            URI uri = URI.create(CENTRAL_BASE_URL + elevatorId + "/floor");
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(uri)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+
+        HTTP_CLIENT.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+                .exceptionally(ex -> {
+                    System.err.println("[Elevator " + elevatorId + "] Failed to update central floor: " + ex.getMessage());
+                    return null;
+                });
     }
 }
