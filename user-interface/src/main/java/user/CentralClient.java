@@ -6,8 +6,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 public class CentralClient {
-
-    private static final String SERVER_URL = "http://localhost:8080/api/requests";
+private static final String SERVER_URL = "http://localhost:8080/api/v1/dispatch";
 /**
      * Στέλνει ένα αίτημα κλήσης ανελκυστήρα στον Κεντρικό Ελεγκτή μέσω REST API.
      * Δημιουργεί ένα JSON payload με τον όροφο εγκατάστασης και προορισμού 
@@ -26,7 +25,7 @@ public class CentralClient {
 
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(SERVER_URL))
+                    .uri(URI.create("http://localhost:8080/api/v1/dispatch"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
