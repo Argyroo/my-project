@@ -84,7 +84,50 @@ public class RestApiController {
                 );
                 sendResponse(exchange, 200, overviewJson);
             });
+            // 3. Endpoint: POST /api/v1/elevators/{id}/floor (Δυναμική ενημέρωση θέσης από τους ανελκυστήρες)
+            server.createContext("/api/v1/elevators/", exchange -> {
+                if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    exchange.sendResponseHeaders(405, -1);
+                    exchange.close();
+                    return;
+                }
 
+                String path = exchange.getRequestURI().getPath(); // π.χ. /api/v1/elevators/A/floor
+                String[] parts = path.split("/");
+                if (parts.length != 6 || !"floor".equals(parts[5])) {
+                    sendResponse(exchange, 404, "{\"error\": \"Invalid elevator update path\"}");
+                    return;
+                }
+
+                String elevatorId = parts[4].toUpperCase();
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+
+                Integer newFloor = extractJsonInt(body.toString(), "floor");
+                if (newFloor == null) {
+                    sendResponse(exchange, 400, "{\"error\": \"Missing floor field\"}");
+                    return;
+                }
+
+                try {
+                    boolean updated = tracker.updateFloor(elevatorId, newFloor);
+                    if (updated) {
+                        System.out.println("[Central] Ενημέρωση θέσης: Ανελκυστήρας " + elevatorId + " -> Όροφος " + newFloor);
+                        sendResponse(exchange, 200, "{\"status\": \"updated\", \"id\": \"" + elevatorId + "\", \"floor\": " + newFloor + "}");
+                    } else {
+                        sendResponse(exchange, 404, "{\"error\": \"Elevator not found: " + elevatorId + "\"}");
+                    }
+                } catch (IllegalArgumentException ex) {
+                    sendResponse(exchange, 400, "{\"error\": \"" + ex.getMessage() + "\"}");
+                }
+            });
+            
             server.setExecutor(null);
             server.start();
             System.out.println("Ο server του Central Controller ξεκίνησε επιτυχώς στη θύρα 8080...");
