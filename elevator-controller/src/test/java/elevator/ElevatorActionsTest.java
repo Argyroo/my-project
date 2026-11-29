@@ -1,8 +1,9 @@
 package elevator;
 
 import static org.junit.Assert.assertEquals;
-
+import java.util.Arrays;
 import org.junit.Test;
+import java.util.Map;
 
 public class ElevatorActionsTest {
     ElevatorActions elevator = new ElevatorActions("A", 2, 0, 20);
@@ -116,5 +117,183 @@ public class ElevatorActionsTest {
         elevator.addTrip(4, 10);
         assertEquals(Integer.valueOf(4), elevator.getNextStops().get(0));
         assertEquals(Integer.valueOf(10), elevator.getNextStops().get(1));
+    }
+
+    @Test
+    public void testAddPassengers() {
+        elevator.addPassengers();
+        elevator.addPassengers();
+
+        assertEquals(2, elevator.getPassengers());
+    }
+
+    @Test
+    public void testSubtractPassengers() {
+        elevator.addPassengers();
+        elevator.addPassengers();
+        elevator.subtractPassengers();
+
+        assertEquals(1, elevator.getPassengers());
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testSubtractNonexistentPassenger() {
+        elevator.subtractPassengers();
+    }
+
+    @Test
+    public void testAddLoadKg() {
+        elevator.addLoadKg(70.0);
+        elevator.addLoadKg(80.0);
+
+        assertEquals(150.0, elevator.getCurrentLoadkg(), 0.001);
+    }
+
+    @Test
+    public void testSubtractLoadKg() {
+        elevator.addLoadKg(150.0);
+        elevator.subtractLoadKg(70.0);
+
+        assertEquals(80.0, elevator.getCurrentLoadkg(), 0.001);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testNegativeWeight() {
+        elevator.addLoadKg(-50.0);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testZeroWeight() {
+        elevator.addLoadKg(0.0);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testInfiniteWeight() {
+        elevator.addLoadKg(Double.POSITIVE_INFINITY);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testNaNWeight() {
+        elevator.addLoadKg(Double.NaN);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testSubtractExcessWeight() {
+        elevator.addLoadKg(70.0);
+        elevator.subtractLoadKg(100.0);
+    }
+
+    @Test
+    public void testOverload() {
+        elevator.addLoadKg(550.0);
+
+        assertEquals(ElevatorActions.OperationalStatus.OVERLOAD,
+                elevator.getOperationalStatus());
+    }
+
+    @Test
+    public void testMaximumCapacity() {
+        elevator.addLoadKg(500.0);
+
+        assertEquals(ElevatorActions.OperationalStatus.OK,
+                elevator.getOperationalStatus());
+    }
+
+    @Test
+    public void testMovementWhileOverloaded() {
+        elevator.addLoadKg(550.0);
+        elevator.moveToFloor(10);
+        elevator.step();
+
+        assertEquals(2, elevator.getCurrentfloor());
+        assertEquals(ElevatorActions.Status.STOPPED,
+                elevator.getStatus());
+        assertEquals(ElevatorActions.Direction.IDLE,
+                elevator.getDirection());
+    }
+
+    @Test
+    public void testOverloadRecovery() {
+        elevator.addLoadKg(550.0);
+        elevator.subtractLoadKg(100.0);
+
+        assertEquals(450.0, elevator.getCurrentLoadkg(), 0.001);
+        assertEquals(ElevatorActions.OperationalStatus.OK,
+                elevator.getOperationalStatus());
+    }
+
+    @Test
+    public void testTargetReason() {
+        elevator.moveToFloor(5, ElevatorActions.StopReason.PICKUP);
+        elevator.step();
+
+        assertEquals(ElevatorActions.StopReason.PICKUP,
+                elevator.getTargetReason());
+    }
+
+    @Test
+    public void testUnspecifiedStopReason() {
+        elevator.moveToFloor(5);
+        elevator.step();
+
+        assertEquals(null, elevator.getTargetReason());
+    }
+
+    @Test
+    public void testWhyItStopped() {
+        elevator.moveToFloor(4, ElevatorActions.StopReason.DROPOFF);
+
+        elevator.step();
+        elevator.step();
+
+        assertEquals(ElevatorActions.StopReason.DROPOFF,
+                elevator.getWhyItStopped());
+        assertEquals(null, elevator.getTargetReason());
+        assertEquals(null, elevator.getTargetfloor());
+    }
+
+    @Test
+    public void testActiveRoute() {
+        elevator.addTrip(5, 10);
+        elevator.step();
+
+        assertEquals(Arrays.asList(10),
+                elevator.getNextStops());
+
+        assertEquals(Arrays.asList(5, 10),
+                elevator.getActiveRoute());
+    }
+
+    @Test
+    public void testGettersDoNotChangeTarget() {
+        elevator.addTrip(5, 10);
+        elevator.step();
+
+        elevator.getNextStops();
+        elevator.getActiveRoute();
+        elevator.getStatusSnapshot();
+
+        assertEquals(Integer.valueOf(5),
+                elevator.getTargetfloor());
+
+        assertEquals(ElevatorActions.StopReason.PICKUP,
+                elevator.getTargetReason());
+    }
+
+    @Test
+    public void testStatusSnapshot() {
+        Map<String, Object> snapshot = elevator.getStatusSnapshot();
+
+        assertEquals("A", snapshot.get("elevatorId"));
+        assertEquals(2, snapshot.get("currentFloor"));
+        assertEquals(null, snapshot.get("targetFloor"));
+        assertEquals("IDLE", snapshot.get("direction"));
+        assertEquals("STOPPED", snapshot.get("motionState"));
+        assertEquals("OK", snapshot.get("operationalStatus"));
+        assertEquals("CLOSED", snapshot.get("doorState"));
+        assertEquals(0, snapshot.get("passengerCount"));
+        assertEquals(500.0, snapshot.get("capacityKg"));
+        assertEquals(0.0, snapshot.get("currentLoadKg"));
+        assertEquals(Arrays.asList(), snapshot.get("activeRoute"));
     }
 }

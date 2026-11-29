@@ -19,6 +19,17 @@ public class ElevatorActions {
         MOVING, STOPPED
     }
 
+    public enum OperationalStatus {
+        OK, OVERLOAD, FAULT, OUT_OF_SERVICE
+    }
+
+    public enum StopReason {
+        PICKUP, DROPOFF, MAINTENANCE, ERROR
+    }
+
+    private int passengers;
+    private final double capacityKg;
+    private double currentLoadKg;
     private final String id;
     private int currentfloor;
     private final int minfloor;
@@ -26,10 +37,14 @@ public class ElevatorActions {
     private Integer targetfloor;
     private Direction direction;
     private Status status;
+    private OperationalStatus opstatus;
+    private StopReason whyItStopped;
+    private StopReason targetReason;
+    private record Stop(int floor, StopReason reason) {}
     private boolean doorsopen;
 
     // Stores upcoming destinations
-    private final Deque<Integer> pendingStops = new ArrayDeque<>();
+    private final Deque<Stop> pendingStops = new ArrayDeque<>();
 
     // δημιουργία κατασκευαστή
     public ElevatorActions(String id, int currentfloor, int minfloor, int maxfloor) {
@@ -41,13 +56,33 @@ public class ElevatorActions {
         }
 
         this.id = id.toUpperCase(Locale.ROOT);
+        this.passengers = 0;
+
+        //Εχω βαλει όριο 500 κιλά για τωρα το αλλαζουμε αν δε βολευει 
+        this.capacityKg = 500.0;
+        this.currentLoadKg = 0.0;
         this.currentfloor = currentfloor;
         this.targetfloor = null;
         this.minfloor = minfloor;
         this.maxfloor = maxfloor;
         this.direction = Direction.IDLE;
         this.status = Status.STOPPED;
+        this.opstatus = OperationalStatus.OK;
+        this.whyItStopped = null;
+        this.targetReason = null;
         this.doorsopen = false;
+    }
+
+    public synchronized int getPassengers() {
+        return passengers;
+    }
+
+    public double getCapacitykg() {
+        return capacityKg;
+    }
+
+    public synchronized double getCurrentLoadkg() {
+        return currentLoadKg;
     }
 
     // getters για επικοινωνία μεταξύ κλάσεων
@@ -79,6 +114,18 @@ public class ElevatorActions {
         return status;
     }
 
+    public synchronized OperationalStatus getOperationalStatus() {
+        return opstatus;
+    }
+
+    public synchronized StopReason getWhyItStopped() {
+        return whyItStopped;
+    }
+
+    public synchronized StopReason getTargetReason() {
+        return targetReason;
+    }
+
     public synchronized boolean isDoorsopen() {
         return doorsopen;
     }
@@ -86,6 +133,46 @@ public class ElevatorActions {
     public synchronized String getDoorState() {
         return doorsopen ? "OPEN" : "CLOSED";
     }
+
+    public synchronized void addPassengers() {
+        passengers++;
+    }
+
+    public synchronized void subtractPassengers() {
+        if (passengers == 0) {
+            throw new IllegalStateException(
+                "There are no passengers to remove."
+            );
+        }
+
+        passengers--;
+    }
+
+    //adds weight of new passengers
+    public synchronized void addLoadKg(double weightKg) {
+        if (!Double.isFinite(weightKg) || weightKg <= 0) {
+            throw new IllegalStateException("Invalid weight.");
+        }
+        currentLoadKg += weightKg;
+
+        if (currentLoadKg > capacityKg) {
+            opstatus = OperationalStatus.OVERLOAD;
+            System.out.println("Over weight capacity.");
+        }
+    }
+
+    //subtracts weight of new passengers
+    public synchronized void subtractLoadKg(double weightKg) {
+        if (!Double.isFinite(weightKg) || weightKg <= 0 || weightKg > currentLoadKg) {
+            throw new IllegalStateException("Invalid weight");
+        }
+        currentLoadKg -= weightKg;
+
+        if (opstatus == OperationalStatus.OVERLOAD && currentLoadKg <= capacityKg) {
+            opstatus = OperationalStatus.OK;
+        }
+    }
+
 
     // Adds pickup and destination
     public synchronized void addTrip(int pickupFloor, int destinationFloor) {
@@ -95,31 +182,42 @@ public class ElevatorActions {
             throw new IllegalArgumentException(
                     "Pickup and destination floors must be different.");
         }
-        pendingStops.addLast(pickupFloor);
-        pendingStops.addLast(destinationFloor);
+        pendingStops.addLast(new Stop(pickupFloor, StopReason.PICKUP));
+        pendingStops.addLast(new Stop(destinationFloor, StopReason.DROPOFF));
     }
 
     // Queues a destination
     public synchronized void moveToFloor(int floor) {
-        validateFloor(floor);
-        pendingStops.addLast(floor);
+        moveToFloor(floor, null);
     }
-
-    // Closes open doors or moves one floor per step
+    public synchronized void moveToFloor(int floor, StopReason reason) {
+        validateFloor(floor);
+        pendingStops.addLast(new Stop(floor, reason));
+    }
+    
     // Arrival stops movement and opens doors
     public synchronized void step() {
+        //If the cargo is over load capacity the elevator shouldn't make the trip
+        if (opstatus != OperationalStatus.OK){
+            stop();
+            System.out.println("Elevator cannot move:" + opstatus);
+            return;
+        }
         if (doorsopen) {
             doorsopen = false;
             return;
         }
 
         if (targetfloor == null) {
-            targetfloor = pendingStops.pollFirst();
-
-            if (targetfloor == null) {
+            Stop nextStop = pendingStops.pollFirst();
+            
+            if (nextStop == null) {
                 stop();
                 return;
             }
+
+            targetfloor = nextStop.floor();
+            targetReason = nextStop.reason();
         }
 
         if (currentfloor < targetfloor) {
@@ -136,6 +234,8 @@ public class ElevatorActions {
             stop();
             targetfloor = null;
             doorsopen = true;
+            whyItStopped = targetReason;
+            targetReason = null;
         }
     }
 
@@ -156,22 +256,44 @@ public class ElevatorActions {
         direction = Direction.IDLE;
     }
 
+    //getter για τις σχεδιασμένες στασεις εκτος απο την ακριβως επομενη
     public synchronized List<Integer> getNextStops() {
-        return Collections.unmodifiableList(
-                new ArrayList<>(pendingStops));
+        List<Integer> floors = new ArrayList<Integer>();
+        
+        for (Stop anotherstop : pendingStops) {
+            floors.add(anotherstop.floor);
+        }
+
+        return Collections.unmodifiableList(floors);
+    }
+
+    //getter για να βλεπουμε όλες τις προγραμματισμενες στασεις
+    public synchronized List<Integer> getActiveRoute() {
+        List <Integer> route = new ArrayList<>();
+        
+        if (targetfloor != null) {
+            route.add(targetfloor);
+        }
+
+        route.addAll(getNextStops());
+        return Collections.unmodifiableList(route);
+
     }
 
     // Captures all status fields under the same lock
     public synchronized Map<String, Object> getStatusSnapshot() {
         Map<String, Object> snapshot = new LinkedHashMap<>();
-        snapshot.put("id", id);
-        snapshot.put("currentfloor", currentfloor);
-        snapshot.put("targetfloor", currentfloor);
+        snapshot.put("passengerCount", passengers);
+        snapshot.put("capacityKg", capacityKg);
+        snapshot.put("currentLoadKg", currentLoadKg);
+        snapshot.put("elevatorId", id);
+        snapshot.put("currentFloor", currentfloor);
         snapshot.put("targetFloor", targetfloor);
         snapshot.put("direction", direction.name());
-        snapshot.put("status", status.name());
+        snapshot.put("motionState", status.name());
+        snapshot.put("operationalStatus", opstatus.name());
         snapshot.put("doorState", getDoorState());
-        snapshot.put("nextStops", getNextStops());
+        snapshot.put("activeRoute", getActiveRoute());
         return Collections.unmodifiableMap(snapshot);
     }
 

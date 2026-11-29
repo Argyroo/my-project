@@ -32,20 +32,20 @@ public class ElevatorServerTest {
         @Test
     public void testGetElevator() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
+                .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/status"))
                 .GET()
                 .build();
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("floor"));
+        assertTrue(response.body().contains("currentFloor"));
     }
         @Test
     public void testPostElevator() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
-                .POST(HttpRequest.BodyPublishers.ofString("{\"floor\": 5}"))
+                .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/destinations"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"stopFloor\": 5}"))
                 .build();
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -56,7 +56,7 @@ public class ElevatorServerTest {
         @Test
     public void testDeleteNotAllowed() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
+                .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/status"))
                 .DELETE()
                 .build();
 
