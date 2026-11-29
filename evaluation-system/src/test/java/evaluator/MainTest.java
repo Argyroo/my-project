@@ -15,7 +15,7 @@ class MainTest {
             } catch (Exception e) {
                 //Αγνοούμε το connection exception καθώς δεν υπάρχει ενεργός server σε unit test
             }
-        }, "H main den prepei na vgalei unhandled kritiko sfalma");
+        }, "Η main δεν πρέπει να προκαλεί unhandled κριτικό σφάλμα");
     }
 
     @Test
@@ -28,7 +28,7 @@ class MainTest {
             } catch (Exception e) {
                 // Αγνοούμε το network exception
             }
-        }, "H main me custom orismata prepei na doulepsei kanonika");
+        }, "Η main με custom ορίσματα πρέπει να δουλεύει κανονικά");
     }
 
     @Test
@@ -37,6 +37,6 @@ class MainTest {
         String[] invalidArgs = {"MORNING_RUSH", "abc_not_a_number"};
         assertThrows(NumberFormatException.class, () -> {
             Main.main(invalidArgs);
-        }, "Prepei na petaei NumberFormatException otan ta orismata den einai arithmoi");
+        }, "Η main πρέπει να πετάει NumberFormatException όταν τα ορίσματα δεν είναι αριθμοί");
     }
 }
