@@ -7,36 +7,36 @@ class MainTest {
 
     @Test
     void testMain_NoArguments_RunsWithoutCrashing() {
-        // Elegxos oti h Main me kena orismata ektelietai (akoma kai an petaksei network exception logo apousias server)
+        // Έλεγχος ότι η Main με κενά ορίσματα εκτελείται (ακόμα και αν πετάξει network exception λόγω απουσίας server)
         String[] emptyArgs = {};
         assertDoesNotThrow(() -> {
             try {
                 Main.main(emptyArgs);
             } catch (Exception e) {
-                // Agnooume to connection exception kathws den yparxei energos server se unit test
+                //Αγνοούμε το connection exception καθώς δεν υπάρχει ενεργός server σε unit test
             }
-        }, "H main den prepei na vgalei unhandled kritiko sfalma");
+        }, "Η main δεν πρέπει να προκαλεί unhandled κριτικό σφάλμα");
     }
 
     @Test
     void testMain_CustomArguments_RunsWithoutCrashing() {
-        // Elegxos me custom orismata
+        //Έλεγχος με custom ορίσματα
         String[] customArgs = {"EVENING_RUSH", "20", "15", "400"};
         assertDoesNotThrow(() -> {
             try {
                 Main.main(customArgs);
             } catch (Exception e) {
-                // Agnooume to network exception
+                // Αγνοούμε το network exception
             }
-        }, "H main me custom orismata prepei na doulepsei kanonika");
+        }, "Η main με custom ορίσματα πρέπει να δουλεύει κανονικά");
     }
 
     @Test
     void testMain_InvalidNumberArgument_ThrowsException() {
-        // Elegxos oti an dothei mh egkyros arithmos stis kliseis, petaei NumberFormatException
+        //Έλεγχος ότι αν δοθεί μη έγκυρος αριθμός στις κλήσεις, πετάει NumberFormatException
         String[] invalidArgs = {"MORNING_RUSH", "abc_not_a_number"};
         assertThrows(NumberFormatException.class, () -> {
             Main.main(invalidArgs);
-        }, "Prepei na petaei NumberFormatException otan ta orismata den einai arithmoi");
+        }, "Η main πρέπει να πετάει NumberFormatException όταν τα ορίσματα δεν είναι αριθμοί");
     }
 }

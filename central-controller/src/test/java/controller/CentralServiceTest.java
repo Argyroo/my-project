@@ -52,13 +52,40 @@ class CentralServiceTest {
         assertEquals("B", assigned);
     }
 
+  
     @ParameterizedTest
     @CsvSource({
         "3, 3",
         "-1, 5",
-        "2, 12"
+        "5, -1",
+        "2, 12",
+        "12, 2"
     })
     void testValidateTripRejectsSameOrInvalidFloors(int fromFloor, int toFloor) {
         assertThrows(InvalidFloorException.class, () -> service.assignElevator(fromFloor, toFloor));
+    }
+  @Test
+    void testFindBestElevatorWhenAlreadyOnPickupFloor() {
+        tracker.updateFloor("A", 1);
+        tracker.updateFloor("B", 5);
+        tracker.updateFloor("C", 9);
+
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
+        assertNotNull(best);
+        assertEquals("B", best.getId());
+    }  
+    @Test
+    void testAssignElevatorAcceptsBoundaryFloors() throws InvalidFloorException {
+        tracker.updateFloor("A", 0);
+        tracker.updateFloor("B", 9);
+
+        String assigned = service.assignElevator(0, 9);
+        assertEquals("A", assigned);
+    }
+    @Test
+    void testFindBestElevatorWhenAllAtSameFloor() {
+        ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
+        assertNotNull(best);
+        assertEquals("A", best.getId());
     }
 }

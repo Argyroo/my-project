@@ -3,11 +3,17 @@ package controller;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
-
+/**
+ * Διαχειρίζεται και παρακολουθεί την κατάσταση (τρέχοντα όροφο, θύρα επικοινωνίας)
+ * όλων των ανελκυστήρων του συστήματος.
+ */
 public class ElevatorTracker {
-    //εσωτερική κλάση που αναπαριστά εναν ανελκυστήρα
+    /**
+     * Εσωτερική στατική κλάση που αναπαριστά την κατάσταση ενός μεμονωμένου ανελκυστήρα.
+     */
     public static class ElevatorInfo {
         private final String id;
+        // Το volatile διασφαλίζει ότι οι αλλαγές ορόφου είναι άμεσα ορατές σε όλα τα threads
         private volatile int currentFloor;
         private final int port;
         public ElevatorInfo(String id, int currentFloor, int port){
@@ -21,9 +27,13 @@ public class ElevatorTracker {
     public void setCurrentFloor(int currentFloor) {this.currentFloor = currentFloor;}
     }
 
-    private final List<ElevatorInfo> elevators; //λίστα από αντικείμενα τύπου ElevatorInfo
-    private final int maxFloors;
-    //υλοποίηση τησ κλασης ElevatorTracker
+    private final List<ElevatorInfo> elevators; // Αμετάβλητη λίστα ανελκυστήρων
+    private final int maxFloors; // Συνολικό πλήθος ορόφων του κτιρίου (0 έως maxFloors - 1)
+    /**
+     * υλοποίηση τησ κλάσης ElevatorTracker 
+     * Αρχικοποιεί το σύστημα παρακολούθησης δημιουργώντας τους ανελκυστήρες.
+     * Κάθε ανελκυστήρας παίρνει αναγνωριστικό γράμμα (A, B, C...) και σειριακή θύρα από το 8081.
+     */
     public ElevatorTracker(int numbElevators, int maxFloors) {
         if (numbElevators < 2 || numbElevators > 20 ) {
             throw new IllegalArgumentException("The number of elevators must be between 2 and 20");
@@ -34,10 +44,11 @@ public class ElevatorTracker {
         this.maxFloors = maxFloors;
         List<ElevatorInfo> entries = new ArrayList<>();
         for(int i=0; i < numbElevators; i++) {
-        String id = String.valueOf((char) ('A' + i));
-        int port = 8081 + i;
-        entries.add(new ElevatorInfo(id, 0, port)); //δημιουργία ανελκυστήρα και προσθήκη στην λίστα 
+        String id = String.valueOf((char) ('A' + i)); // Αντιστοίχιση 0->A, 1->B κ.ο.κ
+        int port = 8081 + i; 
+        entries.add(new ElevatorInfo(id, 0, port)); // Όλοι ξεκινούν από το ισόγειο (0) 
         }
+        // Κλειδώνουμε τη λίστα ώστε να μην μπορούν να προστεθούν/αφαιρεθούν ανελκυστήρες εκ των υστέρων
         this.elevators = Collections.unmodifiableList(entries);
     }
      /*επιστροφή ολόκληρης της λίστα με τους ανελκυστήρες,
@@ -45,7 +56,7 @@ public class ElevatorTracker {
      public List<ElevatorInfo> getAllElevators() {
         return this.elevators;
     }
-    //Μέθοδος αναζήτησης
+    //Μέθοδος αναζήτησης (χωρίς διάκριση πεζών/κεφαλαίων).
     public ElevatorInfo getElevatorById(String id) {
         if(id == null){return null;} 
         for (ElevatorInfo e : elevators) {
@@ -65,7 +76,9 @@ public class ElevatorTracker {
         elevator.setCurrentFloor(floor);
         return true;
     }
- 
+    /**
+     * Ελέγχει αν ο αριθμός ορόφου είναι έγκυρος (από 0/ισόγειο έως maxFloors - 1).
+     */
     public boolean isValidFloor(int floor) {
         return floor >= 0 && floor < maxFloors;
     }

@@ -11,6 +11,9 @@ import java.io.BufferedReader;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+
 public class ElevatorServer {
     private final int port;
     private final ElevatorActions elevator;
@@ -23,60 +26,87 @@ public class ElevatorServer {
 
     public void start() throws IOException {
         this.server = HttpServer.create(new InetSocketAddress(port), 0); // <-- 2. Assign to the field
-        
-        // Ορισμός του endpoint /elevator
-        server.createContext("/elevator", new HttpHandler() {
-            @Override
-            public void handle(HttpExchange exchange) throws IOException {
-                String method = exchange.getRequestMethod();
+       String basePath = "/api/v1/elevators/" + elevator.getId();
 
-                if ("GET".equals(method)) {
-                    String response = String.format(
-                        "{\"floor\": %d, \"moving\": %b}",
-                        elevator.getCurrentfloor(),
-                        elevator.getStatus() == ElevatorActions.Status.MOVING
-                    );
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, response.getBytes(StandardCharsets.UTF_8).length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes(StandardCharsets.UTF_8));
-                    os.close();
-                    
-                } else if ("POST".equals(method)) {
-                    InputStreamReader isr = new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8);
-                    BufferedReader reader = new BufferedReader(isr);
-                    StringBuilder body = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        body.append(line);
-                    }
-                    
-                    int targetFloor = Integer.parseInt(body.toString().replaceAll("[^0-9]", ""));
-                    elevator.moveToFloor(targetFloor);
+        // 1. POST /api/v1/elevators/{id}/destinations (Εντολή από CentralService)
+        server.createContext(basePath + "/destinations", exchange -> {
+            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                exchange.close();
+                return;
+            }
 
-                    String response = "{\"status\": \"success\", \"target\": " + targetFloor + "}";
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, response.getBytes(StandardCharsets.UTF_8).length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes(StandardCharsets.UTF_8));
-                    os.close();
-                    
-                } else {
-                    exchange.sendResponseHeaders(405, -1);
-                }
+            String body = readBody(exchange);
+            Integer stopFloor = extractJsonInt(body, "stopFloor");
+
+            if (stopFloor == null) {
+                sendJson(exchange, 400, "{\"error\": \"Missing stopFloor\"}");
+                return;
+            }
+
+            try {
+                elevator.moveToFloor(stopFloor);
+                System.out.println("[Elevator " + elevator.getId() + "] Queued stop at floor: " + stopFloor);
+                sendJson(exchange, 200, "{\"status\": \"queued\", \"stopFloor\": " + stopFloor + "}");
+            } catch (IllegalArgumentException e) {
+                sendJson(exchange, 400, "{\"error\": \"" + e.getMessage() + "\"}");
             }
         });
 
-        server.setExecutor(null); 
+        // 2. GET /api/v1/elevators/{id}/status (Έλεγχος κατάστασης από EvaluatorClient)
+        server.createContext(basePath + "/status", exchange -> {
+            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                exchange.close();
+                return;
+            }
+            String json = String.format(
+                    "{\"id\": \"%s\", \"currentFloor\": %d, \"direction\": \"%s\", \"status\": \"%s\", \"doors\": \"%s\"}",
+                    elevator.getId(),
+                    elevator.getCurrentfloor(),
+                    elevator.getDirection().name(),
+                    elevator.getStatus().name(),
+                    elevator.getDoorState()
+            );
+            sendJson(exchange, 200, json);
+        });
+
+        server.setExecutor(null);
         server.start();
-        System.out.println("ElevatorServer started on port " + port);
+        System.out.println("ElevatorServer [" + elevator.getId() + "] started on port " + port);
     }
 
-    // <-- 3. Add this stop() method
     public void stop() {
         if (server != null) {
             server.stop(0);
             System.out.println("ElevatorServer stopped");
         }
+    }
+
+    private String readBody(HttpExchange exchange) throws IOException {
+        StringBuilder body = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+        return body.toString();
+    }
+
+    private void sendJson(HttpExchange exchange, int statusCode, String responseJson) throws IOException {
+        byte[] bytes = responseJson.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+        exchange.sendResponseHeaders(statusCode, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    private Integer extractJsonInt(String json, String key) {
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
+        Matcher matcher = pattern.matcher(json);
+        return matcher.find() ? Integer.parseInt(matcher.group(1)) : null;
     }
 }

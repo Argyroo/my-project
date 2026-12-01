@@ -9,6 +9,9 @@ class ElevatorTrackerTest {
     @Test
     void testInitializationCreatesValidElevators() {
         ElevatorTracker tracker = new ElevatorTracker(3, 10);
+        assertEquals(0, tracker.getElevatorById("A").getCurrentFloor());
+        assertNotNull(tracker.getElevatorById("a")); // Ελέγχει και το equalsIgnoreCase
+        assertThrows(UnsupportedOperationException.class, () -> tracker.getAllElevators().clear());
         assertEquals(3, tracker.getAllElevators().size());
         assertNotNull(tracker.getElevatorById("A"));
         assertNotNull(tracker.getElevatorById("B"));
@@ -18,6 +21,7 @@ class ElevatorTrackerTest {
 
     @Test
     void testInvalidConstructorArgumentsThrowException() {
+        assertThrows(IllegalArgumentException.class, () -> new ElevatorTracker(3, 201));
         assertThrows(IllegalArgumentException.class, () -> new ElevatorTracker(1, 10));
         assertThrows(IllegalArgumentException.class, () -> new ElevatorTracker(21, 10));
         assertThrows(IllegalArgumentException.class, () -> new ElevatorTracker(3, 2));
