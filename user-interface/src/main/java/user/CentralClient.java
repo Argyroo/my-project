@@ -1,3 +1,7 @@
+<<<<<<< HEAD:user-interface/src/main/java/CentralClient.java
+=======
+package user;
+>>>>>>> 38f6a76503f28c837544054a58ec8fc5aa442390:user-interface/src/main/java/user/CentralClient.java
 
 import java.net.URI;
 import java.net.http.HttpClient;

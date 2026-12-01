@@ -1,4 +1,8 @@
 package user;
+<<<<<<< HEAD:user-interface/src/test/java/UserInterfaceTest.java
+=======
+
+>>>>>>> 38f6a76503f28c837544054a58ec8fc5aa442390:user-interface/src/test/java/user/UserInterfaceTest.java
 import org.junit.Test;
 import static org.junit.Assert.*;
 
