@@ -19,6 +19,10 @@ public class CentralService {
     public CentralService(ElevatorTracker tracker, int maxFloors) {
     this.tracker = Objects.requireNonNull(
             tracker, "ElevatorTracker must not be null.");
+     if (maxFloors <= 0) {
+            throw new IllegalArgumentException(
+                    "maxFloors must be greater than 0, received: " + maxFloors);
+        }       
     this.maxFloors = maxFloors;
     this.httpClient = HttpClient.newHttpClient();
        }
