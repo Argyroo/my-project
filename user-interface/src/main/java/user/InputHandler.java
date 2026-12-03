@@ -7,6 +7,21 @@ public class InputHandler {
     public InputHandler() {
         this.scanner = new Scanner(System.in);
     }
+public static void startListening(int installationFloor) {
+        InputHandler inputHandler = new InputHandler();
+        CentralClient client = new CentralClient();
+        int maxFloors = 10;
+
+        while (true) {
+            int destinationFloor = inputHandler.getDestinationFloor(maxFloors);
+            if (destinationFloor == installationFloor) {
+                System.out.println("Βρίσκεστε ήδη στον όροφο " + installationFloor + ".");
+                continue;
+            }
+            String response = client.sendRequest(installationFloor, destinationFloor);
+            DisplayHandler.showResponse(response);
+        }
+    }
 
     public int getDestinationFloor(int maxFloors) {
         int destination = -1;
