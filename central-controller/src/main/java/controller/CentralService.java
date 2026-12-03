@@ -18,6 +18,15 @@ public class CentralService {
     private final int maxFloors;
     private final HttpClient httpClient;
 
+/**
+     * Creates a new central service for managing elevator assignments.
+     *
+     * @param tracker   tracker maintaining current elevator positions and state
+     * @param maxFloors total number of floors in the building (must be positive)
+     * @throws NullPointerException     if {@code tracker} is {@code null}
+     * @throws IllegalArgumentException if {@code maxFloors} is less than or equal to zero
+     */
+    
     public CentralService(ElevatorTracker tracker, int maxFloors) {
     this.tracker = Objects.requireNonNull(
             tracker, "ElevatorTracker must not be null.");
