@@ -88,4 +88,9 @@ class CentralServiceTest {
         assertNotNull(best);
         assertEquals("A", best.getId());
     }
+    @Test
+    void testConstructorRejectsNonPositiveMaxFloors() {
+        assertThrows(IllegalArgumentException.class, () -> new CentralService(tracker, 0));
+        assertThrows(IllegalArgumentException.class, () -> new CentralService(tracker, -2));
+    }
 }
