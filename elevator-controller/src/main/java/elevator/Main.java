@@ -61,6 +61,8 @@ public class Main {
                 if (previousFloor != currentFloor) {
                     System.out.println("[Elevator " + elevatorID + "] Moved to floor: " + currentFloor
                             + " | Status: " + elevator.getStatus() + " | Doors: " + elevator.getDoorState());
+                    notifyCentralFloorUpdate(elevatorID, currentFloor);
+                }
                 }
             } catch (Exception e) {
                 System.err.println("Error during elevator step: " + e.getMessage());
