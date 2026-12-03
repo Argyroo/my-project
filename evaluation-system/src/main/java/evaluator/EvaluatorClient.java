@@ -26,6 +26,13 @@ public class EvaluatorClient {
             int sourceFloor, int destinationFloor)
             throws IOException, InterruptedException {
         // Ο server επικυρώνει τους ορόφους· παραμένει δυνατή η δοκιμή μη έγκυρων τιμών.
+        if (sourceFloor < 0) {
+            throw new IllegalArgumentException("sourceFloor must not be negative");
+        }
+        if (destinationFloor < 0) {
+            throw new IllegalArgumentException("destinationFloor must not be negative");
+        }
+
         String jsonBody = String.format(Locale.ROOT,
                 "{\"sourceFloor\":%d,\"destinationFloor\":%d}",
                 sourceFloor, destinationFloor);
