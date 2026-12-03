@@ -84,6 +84,12 @@ public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int stopFl
             .build();
 
     httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+            .thenAccept(response -> {
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    System.err.println("Μη επιτυχής απόκριση (" + response.statusCode()
+                            + ") από τον ανελκυστήρα " + elevator.getId());
+                }
+            })
             .exceptionally(ex -> {
                 System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId()
                         + " στη θύρα " + elevator.getPort() + ": " + ex.getMessage());
