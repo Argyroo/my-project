@@ -9,7 +9,9 @@ import java.util.Objects;
 import exceptions.InvalidFloorException;
 
 //Περιέχει τη λογική Destination Dispatch.
-//Υπολογίζει ποιος ανελκυστήρας είναι ο βέλτιστος για κάθε κλήση.
+/**
+ * Coordinates elevator selection and trip assignment across tracked elevators.
+ */
 public class CentralService {
 
     private final ElevatorTracker tracker;
