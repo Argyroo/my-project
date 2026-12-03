@@ -15,7 +15,7 @@ public class MainTest {
         try {
             System.setOut(new PrintStream(output));
             Main.main(new String[]{});
-            assertTrue(output.toString().contains("Please provide elevator ID"));
+            assertTrue(output.toString().contains("Usage: java elevator.Main"));
         } finally {
             System.setOut(originalOut);
         }
