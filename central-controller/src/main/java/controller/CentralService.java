@@ -79,6 +79,16 @@ public class CentralService {
         }
         return best;
     }
+
+    /**
+     * Validates pickup and destination floors and assigns an elevator for the trip.
+     *
+     * @param fromFloor starting floor of the trip
+     * @param toFloor   destination floor of the trip
+     * @return the identifier of the assigned elevator
+     * @throws InvalidFloorException if the floors are equal or outside valid bounds
+     */
+    
     public String assignElevator(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateTrip(pickupFloor, destinationFloor);
         ElevatorTracker.ElevatorInfo chosen = findBestElevator(pickupFloor);
