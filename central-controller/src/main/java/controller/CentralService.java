@@ -102,4 +102,14 @@ public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int stopFl
 }
     public ElevatorTracker getTracker() { return tracker; }
     public int getMaxFloors() { return maxFloors; }
+    private int calculateFloorDistance(int currentFloor, int targetFloor) {
+        return Math.abs(currentFloor - targetFloor);
+    }
+
+    private void validateFloorInRange(int floor, String label) throws InvalidFloorException {
+        if (floor < 0 || floor >= maxFloors) {
+            throw new InvalidFloorException(
+                    label + " floor " + floor + " is out of bounds [0, " + (maxFloors - 1) + "]");
+        }
+    }
 }
