@@ -26,7 +26,7 @@ public class CentralService {
      * @throws NullPointerException     if {@code tracker} is {@code null}
      * @throws IllegalArgumentException if {@code maxFloors} is less than or equal to zero
      */
-    
+
     public CentralService(ElevatorTracker tracker, int maxFloors) {
     this.tracker = Objects.requireNonNull(
             tracker, "ElevatorTracker must not be null.");
@@ -56,6 +56,13 @@ public class CentralService {
         }
     }
 // Αλγόριθμος Destination Dispatch
+
+/**
+     * Selects the closest available elevator to the requested pickup floor.
+     *
+     * @param pickupFloor floor where the passenger is waiting
+     * @return the chosen {@link ElevatorTracker.ElevatorInfo}, or {@code null} if none is available
+     */
 
    public ElevatorTracker.ElevatorInfo findBestElevator(int pickupFloor) {
         ElevatorTracker.ElevatorInfo best = null;
