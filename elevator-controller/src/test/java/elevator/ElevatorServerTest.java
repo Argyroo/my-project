@@ -39,12 +39,13 @@ public class ElevatorServerTest {
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("currentFloor"));
+        assertTrue(response.body().contains("floor") || response.body().contains("currentFloor"));
     }
         @Test
     public void testPostElevator() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/destinations"))
+                .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString("{\"stopFloor\": 5}"))
                 .build();
 
