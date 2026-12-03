@@ -63,7 +63,6 @@ public class Main {
                             + " | Status: " + elevator.getStatus() + " | Doors: " + elevator.getDoorState());
                     notifyCentralFloorUpdate(elevatorID, currentFloor);
                 }
-                }
             } catch (Exception e) {
                 System.err.println("Error during elevator step: " + e.getMessage());
             }
