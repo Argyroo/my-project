@@ -57,4 +57,18 @@ public class EvaluatorClientTest {
             client.getElevatorStatus("localhost", 8080, "A1");
         });
     }
+
+    @Test
+    void testNegativeSourceFloorThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.sendDispatchRequest(-1,5);
+        });
+    }
+
+    @Test
+    void testNegativeDestinationFloorThrowsException() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.sendDispatchRequest(1,-5);
+        });
+    }
 }
