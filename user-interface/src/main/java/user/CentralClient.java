@@ -1,7 +1,4 @@
-<<<<<<< HEAD:user-interface/src/main/java/CentralClient.java
-=======
 package user;
->>>>>>> 38f6a76503f28c837544054a58ec8fc5aa442390:user-interface/src/main/java/user/CentralClient.java
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -28,7 +25,7 @@ private static final String SERVER_URL = "http://localhost:8080/api/v1/dispatch"
 
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:8080/api/v1/dispatch"))
+                    .uri(URI.create(SERVER_URL))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
