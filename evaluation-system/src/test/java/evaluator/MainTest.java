@@ -7,36 +7,36 @@ class MainTest {
 
     @Test
     void testMain_NoArguments_RunsWithoutCrashing() {
-        // Έλεγχος ότι η Main με κενά ορίσματα εκτελείται (ακόμα και αν πετάξει network exception λόγω απουσίας server)
+        // Verify that Main runs with default arguments.
         String[] emptyArgs = {};
         assertDoesNotThrow(() -> {
             try {
                 Main.main(emptyArgs);
             } catch (Exception e) {
-                //Αγνοούμε το connection exception καθώς δεν υπάρχει ενεργός server σε unit test
-            }
-        }, "Η main δεν πρέπει να προκαλεί unhandled κριτικό σφάλμα");
+                // Ignore connection failures because
+                // no server is available during unit testing.
+        }, "Main should not throw an unhandled exception.");
     }
 
     @Test
     void testMain_CustomArguments_RunsWithoutCrashing() {
-        //Έλεγχος με custom ορίσματα
+        // Verify execution with custom arguments.
         String[] customArgs = {"EVENING_RUSH", "20", "15", "400"};
         assertDoesNotThrow(() -> {
             try {
                 Main.main(customArgs);
             } catch (Exception e) {
-                // Αγνοούμε το network exception
+                // Ignore connection failures.
             }
-        }, "Η main με custom ορίσματα πρέπει να δουλεύει κανονικά");
+        }, "Main should run successfully with custom arguments.");
     }
 
     @Test
     void testMain_InvalidNumberArgument_ThrowsException() {
-        //Έλεγχος ότι αν δοθεί μη έγκυρος αριθμός στις κλήσεις, πετάει NumberFormatException
+        /// Verify that invalid numeric input causes an exception.
         String[] invalidArgs = {"MORNING_RUSH", "abc_not_a_number"};
         assertThrows(NumberFormatException.class, () -> {
             Main.main(invalidArgs);
-        }, "Η main πρέπει να πετάει NumberFormatException όταν τα ορίσματα δεν είναι αριθμοί");
+        }, "Main should throw NumberFormatException for invalid numeric arguments.");
     }
 }
