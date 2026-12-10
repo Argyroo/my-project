@@ -1,5 +1,8 @@
 package evaluator;
 
+/**
+ * Collects and reports evaluation metrics.
+ */
 public class MetricsCollector {
     private long totalRequests;
     private long successfulRequests;
@@ -8,24 +11,37 @@ public class MetricsCollector {
     private long estimatedWaitSamples;
     private long totalEstimatedWaitSec;
 
-    /** Καταγράφει επιτυχημένη κλήση χωρίς εκτίμηση χρόνου αναμονής. */
+    /**
+     * Records a successful request without an estimated waiting time.
+     *
+     * @param responseTimeMs response time in milliseconds
+     */
     public synchronized void recordSuccess(long responseTimeMs) {
         recordSuccessInternal(responseTimeMs, null);
     }
 
-    /** Καταγράφει επιτυχημένη κλήση μαζί με εκτίμηση χρόνου αναμονής. */
+    /**
+     * Records a successful request with an estimated waiting time.
+     *
+     * @param responseTimeMs response time in milliseconds
+     * @param estimatedWaitSec estimated waiting time in seconds
+     */
     public synchronized void recordSuccess(
             long responseTimeMs, int estimatedWaitSec) {
         recordSuccessInternal(responseTimeMs, estimatedWaitSec);
     }
 
-    /** Καταγράφει αποτυχημένη κλήση. */
+    /**
+     * Records a failed request.
+     */
     public synchronized void recordFailure() {
         totalRequests++;
         failedRequests++;
     }
 
-    // Εσωτερική βοηθητική μέθοδος για έλεγχο εγκυρότητας και ενημέρωση των μετρητών
+    /**
+     * Internal helper used to update metrics.
+     */
     private void recordSuccessInternal(
             long responseTimeMs, Integer estimatedWaitSec) {
         if (responseTimeMs < 0) {
@@ -45,7 +61,11 @@ public class MetricsCollector {
         }
     }
 
-    /** Εκτυπώνει τη συνολική αναφορά αποτελεσμάτων για το σενάριο αξιολόγησης. */
+    /**
+     * Prints the evaluation results report.
+     *
+     * @param scenarioName scenario name
+     */
     public synchronized void printReport(String scenarioName) {
         System.out.println("\n==========================================");
         System.out.println("EVALUATION RESULTS (" + scenarioName + ")");
