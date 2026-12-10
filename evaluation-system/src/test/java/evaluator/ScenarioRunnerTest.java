@@ -13,7 +13,7 @@ class ScenarioRunnerTest {
 
         assertDoesNotThrow(() -> {
             runner.runScenario("MORNING RUSH", 2, 10, 0);
-        }, "To MORNING RUSH πρέπει να εκτελείται κανονικά");
+        }, "Morning rush scenario should execute successfully.");
     }
 
     @Test
@@ -24,7 +24,7 @@ class ScenarioRunnerTest {
 
         assertDoesNotThrow(() -> {
             runner.runScenario("PEAK_HOURS", 2, 10, 0);
-        }, "Τα άλλα σενάρια πρέπει να εκτελούνται κανονικά");
+        }, "Alternative scenarios should execute successfully.");
     }
 
     @Test
@@ -35,7 +35,7 @@ class ScenarioRunnerTest {
 
         assertDoesNotThrow(() -> {
             runner.runScenario("MORNING RUSH", 0, 10, 0);
-        }, "Η εκτέλεση με μηδενικές αιτήσεις πρέπει να λειτουργεί κανονικά");
+        }, "Execution with zero requests should succeed.");
     }
 
     @Test
@@ -46,7 +46,7 @@ class ScenarioRunnerTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             runner.runScenario("MORNING RUSH", 1, 1, 0);
-        }, "Η εκτέλεση με λιγότερους από 2 ορόφους πρέπει να αποτύχει");
+        }, "Execution with fewer than two floors should fail.");
     }
 
     @Test
@@ -57,6 +57,6 @@ class ScenarioRunnerTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             runner.runScenario("MORNING RUSH", 1, 10, -1);
-        }, "Η εκτέλεση με αρνητική καθυστέρηση πρέπει να αποτύχει");
+        }, "Execution with negative delay should fail.");
     }
 }
