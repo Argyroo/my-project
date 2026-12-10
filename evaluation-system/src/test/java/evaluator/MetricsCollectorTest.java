@@ -32,7 +32,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testRecordFailure() {
-        / Verify failed request recording.
+        // Verify failed request recording.
         assertDoesNotThrow(() -> {
             collector.recordFailure();
         });
@@ -48,7 +48,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testNegativeEstimatedWaitThrowsException() {
-        // Verify negative waiting time validation.n
+        // Verify negative waiting time validation.
         assertThrows(IllegalArgumentException.class, () -> {
             collector.recordSuccess(100L, -2);
         });

@@ -15,6 +15,7 @@ class MainTest {
             } catch (Exception e) {
                 // Ignore connection failures because
                 // no server is available during unit testing.
+            }
         }, "Main should not throw an unhandled exception.");
     }
 
