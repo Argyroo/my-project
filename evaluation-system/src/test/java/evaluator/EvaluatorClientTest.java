@@ -10,18 +10,18 @@ public class EvaluatorClientTest {
 
     @BeforeEach
     void setUp() {
-        // Arxikopoiisi tou client prin apo kathe test me egkyra stoixia
+
         client = new EvaluatorClient("localhost", 8080);
     }
 
     @Test
     void testClientInitializationSuccess() {
-        assertNotNull(client, "O EvaluatorClient prepei na arxikopoiitai epituxws.");
+        assertNotNull(client, "EvaluationClient should be initialized successfully.");
     }
 
     @Test
     void testInvalidHostThrowsException() {
-        // Elegxos oti keno, null i blank host petaei IllegalArgumentException
+        
         assertThrows(IllegalArgumentException.class, () -> {
             new EvaluatorClient("", 8080);
         });
@@ -35,7 +35,7 @@ public class EvaluatorClientTest {
 
     @Test
     void testInvalidPortThrowsException() {
-        // Elegxos oti mi egkyres portes (ektos orion 1-65535) petoun eksairesi
+        
         assertThrows(IllegalArgumentException.class, () -> {
             new EvaluatorClient("localhost", 0);
         });
@@ -46,7 +46,7 @@ public class EvaluatorClientTest {
 
     @Test
     void testGetElevatorStatusInvalidIdThrowsException() {
-        // Elegxos oti an to elevatorId den einai mono ena gramma (A-Z), petaei IllegalArgumentException
+        
         assertThrows(IllegalArgumentException.class, () -> {
             client.getElevatorStatus("localhost", 8080, null);
         });
