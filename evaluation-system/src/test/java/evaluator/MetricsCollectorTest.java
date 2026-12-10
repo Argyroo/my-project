@@ -10,13 +10,13 @@ public class MetricsCollectorTest {
 
     @BeforeEach
     void setUp() {
-        // Arxikopoiisi tou collector prin apo kathe test
+        // Initialize collector before every test.
         collector = new MetricsCollector();
     }
 
     @Test
     void testRecordSuccessWithoutEstimatedWait() {
-        // Elegxos epituximenis katagrafis xoris estimated wait
+        // Verify successful recording without estimated wait time.
         assertDoesNotThrow(() -> {
             collector.recordSuccess(150L);
         });
@@ -24,7 +24,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testRecordSuccessWithEstimatedWait() {
-        // Elegxos epituximenis katagrafis me estimated wait
+        // Verify successful recording with estimated wait time.
         assertDoesNotThrow(() -> {
             collector.recordSuccess(200L, 5);
         });
@@ -32,7 +32,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testRecordFailure() {
-        // Elegxos katagrafis apotyxhmenis klisis
+        / Verify failed request recording.
         assertDoesNotThrow(() -> {
             collector.recordFailure();
         });
@@ -40,7 +40,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testNegativeResponseTimeThrowsException() {
-        // Elegxos oti arnitikos xronos apokrisis petaei IllegalArgumentException
+        // Verify negative response time validation.
         assertThrows(IllegalArgumentException.class, () -> {
             collector.recordSuccess(-50L);
         });
@@ -48,7 +48,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testNegativeEstimatedWaitThrowsException() {
-        // Elegxos oti arnitikos xronos anamonis petaei IllegalArgumentException
+        // Verify negative waiting time validation.n
         assertThrows(IllegalArgumentException.class, () -> {
             collector.recordSuccess(100L, -2);
         });
@@ -56,7 +56,7 @@ public class MetricsCollectorTest {
 
     @Test
     void testPrintReportDoesNotCrash() {
-        // Elegxos oti i ektiposi anagoras trexei xoris na petaksei kapoio sfalma
+        // Verify report generation.
         collector.recordSuccess(100L, 3);
         collector.recordFailure();
         
