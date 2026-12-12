@@ -41,15 +41,18 @@ public class CentralService {
     public boolean isValidFloor(int floor) {
         return tracker.isValidFloor(floor);
     }
+    public void validateFloorInRange(int floor) throws InvalidFloorException {
+     if (!isValidFloor(floor)) {
+        throw new InvalidFloorException("Invalid floor: " + floor);
+      }
+    }
+    public int calculateFloorDistance(int floor1, int floor2) {
+    return Math.abs(floor1 - floor2);
+}
       public void validateTrip(int pickupFloor, int destinationFloor) throws InvalidFloorException {
-        if (!isValidFloor(pickupFloor)) {
-            throw new InvalidFloorException(
-                    "Invalid pickup floor: " + pickupFloor);
-        }
-        if (!isValidFloor(destinationFloor)) {
-            throw new InvalidFloorException(
-                    "Invalid destination floor: " + destinationFloor);
-        }
+        validateFloorInRange(pickupFloor);
+        validateFloorInRange(destinationFloor);
+    
         if (pickupFloor == destinationFloor) {
             throw new InvalidFloorException(
                     "Pickup and destination floors must be different.");
@@ -75,7 +78,9 @@ public class CentralService {
         for (ElevatorTracker.ElevatorInfo elevator : tracker.getAllElevators()) {
             int currentFloor = elevator.getCurrentFloor();
             if (!isValidFloor(currentFloor)) { continue; }
-            int distance = Math.abs(currentFloor - pickupFloor);
+            if (!"OK".equals(String.valueOf(elevator.getOperationalStatus()))) {continue;}
+            
+            int distance = calculateFloorDistance(currentFloor, pickupFloor);
             if (distance < minDistance) {
                 minDistance = distance;
                 best = elevator;
