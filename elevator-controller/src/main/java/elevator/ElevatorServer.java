@@ -26,7 +26,11 @@ public class ElevatorServer {
         this.port = port;
         this.elevator = elevator;
     }
-
+/**
+     * Starts the HTTP server and registers the destination and status endpoints.
+     *
+     * @throws IOException if the server socket cannot be created or bound
+     */
     public void start() throws IOException {
         this.server = HttpServer.create(new InetSocketAddress(port), 0); // <-- 2. Assign to the field
        String basePath = "/api/v1/elevators/" + elevator.getId();
