@@ -1,7 +1,6 @@
 package elevator;
 
 import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 
 import java.io.IOException;
@@ -10,10 +9,14 @@ import java.io.InputStreamReader;
 import java.io.BufferedReader;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
-
+/**
+ * HTTP server that exposes endpoints for dispatching elevator destinations
+ * and querying current elevator status.
+ */ 
 public class ElevatorServer {
     private final int port;
     private final ElevatorActions elevator;
