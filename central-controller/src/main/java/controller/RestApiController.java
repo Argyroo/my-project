@@ -10,14 +10,19 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
 /**
  * Υλοποιεί το REST API του Central Controller για την επικοινωνία
  * με εξωτερικούς clients (π.χ. πίνακες κλήσης ορόφων ή monitoring dashboard).
  */
 public class RestApiController {
-//Εκκινεί τον ενσωματωμένο HTTP Server στη θύρα 8080 και ορίζει τα διαθέσιμα endpoints.
+
+    /**
+     * Εκκινεί τον ενσωματωμένο HTTP Server στη θύρα 8080 και ορίζει τα διαθέσιμα endpoints.
+     */
     public static void startServer(CentralService centralService, ElevatorTracker tracker) {
         try {
             // Δημιουργία HTTP server στη θύρα 8080
@@ -31,19 +36,11 @@ public class RestApiController {
                     return;
                 }
 
-                // Διάβασμα του request body (JSON)
-               StringBuilder body = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    body.append(line);
-                 }
-            } 
+                String body = readRequestBody(exchange);
 
                 // Εξαγωγή sourceFloor και destinationFloor από το JSON
-                Integer sourceFloor = extractJsonInt(body.toString(), "sourceFloor");
-                Integer destinationFloor = extractJsonInt(body.toString(), "destinationFloor");
+                Integer sourceFloor = extractJsonInt(body, "sourceFloor");
+                Integer destinationFloor = extractJsonInt(body, "destinationFloor");
 
                 // Έλεγχος αν οι όροφοι είναι έγκυροι
                 if (sourceFloor == null || destinationFloor == null ||
@@ -53,22 +50,24 @@ public class RestApiController {
                 }
                 if (sourceFloor.equals(destinationFloor)) {
                     sendResponse(exchange, 400, "{\"error\": \"Source and destination floors cannot be the same\"}");
-                     return;
+                    return;
                 }
-               try {
+
+                try {
                     String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
                     String jsonResponse = String.format(
                             "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
-                            assignedElevatorId
+                            escapeJson(assignedElevatorId)
                     );
                     sendResponse(exchange, 200, jsonResponse);
                 } catch (InvalidFloorException ex) {
-                    sendResponse(exchange, 400, "{\"error\": \"" + ex.getMessage() + "\"}");
-                }
-                 catch (Exception ex) {
-                    sendResponse(exchange, 500, "{\"error\": \"" + ex.getMessage() + "\"}");
+                    sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");
+                } catch (Exception ex) {
+                    System.err.println("[Central] Unexpected dispatch error: " + ex.getMessage());
+                    sendResponse(exchange, 500, "{\"error\": \"Internal server error\"}");
                 }
             });
+
             // 2. Endpoint: GET /api/v1/system/overview (Γενική εικόνα συστήματος)
             server.createContext("/api/v1/system/overview", exchange -> {
                 if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -77,13 +76,13 @@ public class RestApiController {
                     return;
                 }
 
-                // Επιστροφή κατάστασης από το tracker
                 String overviewJson = String.format(
                         "{\"status\": \"All systems operational\", \"totalElevators\": %d}",
                         tracker.getAllElevators().size()
                 );
                 sendResponse(exchange, 200, overviewJson);
             });
+
             // 3. Endpoint: POST /api/v1/elevators/{id}/floor (Δυναμική ενημέρωση θέσης από τους ανελκυστήρες)
             server.createContext("/api/v1/elevators/", exchange -> {
                 if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -99,19 +98,12 @@ public class RestApiController {
                     return;
                 }
 
-                String elevatorId = parts[4].toUpperCase();
-                StringBuilder body = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        body.append(line);
-                    }
-                }
+                String elevatorId = parts[4].toUpperCase(Locale.ROOT);
+                String body = readRequestBody(exchange);
 
-                Integer newFloor = extractJsonInt(body.toString(), "floor");
-                if (newFloor == null) {
-                    sendResponse(exchange, 400, "{\"error\": \"Missing floor field\"}");
+                Integer newFloor = extractJsonInt(body, "floor");
+                if (newFloor == null || !centralService.isValidFloor(newFloor)) {
+                    sendResponse(exchange, 400, "{\"error\": \"Missing or out of range floor field\"}");
                     return;
                 }
 
@@ -119,22 +111,35 @@ public class RestApiController {
                     boolean updated = tracker.updateFloor(elevatorId, newFloor);
                     if (updated) {
                         System.out.println("[Central] Ενημέρωση θέσης: Ανελκυστήρας " + elevatorId + " -> Όροφος " + newFloor);
-                        sendResponse(exchange, 200, "{\"status\": \"updated\", \"id\": \"" + elevatorId + "\", \"floor\": " + newFloor + "}");
+                        sendResponse(exchange, 200, "{\"status\": \"updated\", \"id\": \"" + escapeJson(elevatorId) + "\", \"floor\": " + newFloor + "}");
                     } else {
-                        sendResponse(exchange, 404, "{\"error\": \"Elevator not found: " + elevatorId + "\"}");
+                        sendResponse(exchange, 404, "{\"error\": \"Elevator not found: " + escapeJson(elevatorId) + "\"}");
                     }
                 } catch (IllegalArgumentException ex) {
-                    sendResponse(exchange, 400, "{\"error\": \"" + ex.getMessage() + "\"}");
+                    sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");
                 }
             });
-            
+
             server.setExecutor(null);
             server.start();
             System.out.println("Ο server του Central Controller ξεκίνησε επιτυχώς στη θύρα 8080...");
 
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Αποτυχία εκκίνησης HTTP server: " + e.getMessage());
         }
+    }
+
+    // Βοηθητική μέθοδος για την ανάγνωση του request body (αποφεύγει διπλό κώδικα)
+    private static String readRequestBody(HttpExchange exchange) throws IOException {
+        StringBuilder body = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+        }
+        return body.toString();
     }
 
     // Βοηθητική μέθοδος για την αποστολή HTTP απαντήσεων σε μορφή JSON
@@ -149,11 +154,30 @@ public class RestApiController {
 
     // Βοηθητική μέθοδος για την ανάγνωση ακεραίων τιμών από το JSON κείμενο
     private static Integer extractJsonInt(String json, String key) {
+        if (json == null) {
+            return null;
+        }
         Pattern pattern = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
         Matcher matcher = pattern.matcher(json);
         if (matcher.find()) {
-            return Integer.parseInt(matcher.group(1));
+            try {
+                return Integer.parseInt(matcher.group(1));
+            } catch (NumberFormatException e) {
+                return null;
+            }
         }
         return null;
+    }
+
+    // Κάνει escape ειδικούς χαρακτήρες ώστε τα strings να μην χαλάνε το JSON format
+    private static String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r");
     }
 }
