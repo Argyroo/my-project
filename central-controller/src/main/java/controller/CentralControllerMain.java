@@ -1,9 +1,9 @@
 package controller;
 
-public class Main {
+public class CentralControllerMain {
     public static void main(String[] args) {
         if (args.length < 2) {
-            System.out.println("Χρήση: java controller.Main <num_elevators> <num_floors>");
+            System.out.println("Χρήση: java controller.CentralControllerMain <num_elevators> <num_floors>");
             System.exit(1);
         }
         try {
