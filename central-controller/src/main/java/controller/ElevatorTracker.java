@@ -16,15 +16,19 @@ public class ElevatorTracker {
         // Το volatile διασφαλίζει ότι οι αλλαγές ορόφου είναι άμεσα ορατές σε όλα τα threads
         private volatile int currentFloor;
         private final int port;
+        private volatile String operationalStatus;
         public ElevatorInfo(String id, int currentFloor, int port){
         this.id = id;
         this.currentFloor= currentFloor;
         this.port = port;
+        this.operationalStatus = "OK";
         }
     public String getId() {return this.id;}
     public int getCurrentFloor() {return this.currentFloor;}
     public int getPort() {return this.port;} 
+    public String getOperationalStatus() { return this.operationalStatus; }
     public void setCurrentFloor(int currentFloor) {this.currentFloor = currentFloor;}
+    public void setOperationalStatus(String operationalStatus) { this.operationalStatus = operationalStatus; }
     }
 
     private final List<ElevatorInfo> elevators; // Αμετάβλητη λίστα ανελκυστήρων

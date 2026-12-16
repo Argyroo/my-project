@@ -14,7 +14,7 @@ public class ElevatorControllerMainTest {
 
         try {
             System.setOut(new PrintStream(output));
-            Main.main(new String[]{});
+            ElevatorControllerMain.main(new String[]{});
             assertTrue(output.toString().contains("Please provide elevator ID"));
         } finally {
             System.setOut(originalOut);
@@ -28,7 +28,7 @@ public class ElevatorControllerMainTest {
         
         try {
             System.setOut(new PrintStream(output));
-            Main.main(new String[]{"Z"});
+            ElevatorControllerMain.main(new String[]{"Z"});
             assertTrue(output.toString().contains("Invalid elevator ID"));
         } finally {
             System.setOut(originalOut);
