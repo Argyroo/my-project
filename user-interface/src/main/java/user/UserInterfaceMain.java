@@ -1,6 +1,6 @@
 package user;
 
-public class Main {
+public class UserInterfaceMain {
     /**
      * Το σημείο εισόδου (entry point) της εφαρμογής τερματικού χρήστη (CLI UI).
      * Διαβάζει τον όροφο εγκατάστασης από τα ορίσματα εκτέλεσης (args).
@@ -11,7 +11,7 @@ public class Main {
         // Αρχή Fail-fast: Έλεγχος ύπαρξης ορισμάτων
         if (args.length < 1) {
             System.err.println("Σφάλμα: Δεν δόθηκε όροφος εγκατάστασης.");
-            System.out.println("Χρήση: java user.Main <όροφος_εγκατάστασης>");
+            System.out.println("Χρήση: java user.UserInterfaceMain <όροφος_εγκατάστασης>");
             System.exit(1);
         }
 

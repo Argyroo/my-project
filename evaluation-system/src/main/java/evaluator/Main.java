@@ -3,7 +3,7 @@ package evaluator;
 /**
  * Entry point of the evaluation system.
  */
-public class Main {
+public class EvaluationSystemMain {
     public static void main(String[] args) {
         // Command-line arguments with default values.
         // Usage:

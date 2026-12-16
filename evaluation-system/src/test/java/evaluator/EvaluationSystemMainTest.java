@@ -3,7 +3,7 @@ package evaluator;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-class MainTest {
+class EvaluationSystemMainTest {
 
     @Test
     void testMain_NoArguments_RunsWithoutCrashing() {
@@ -11,12 +11,12 @@ class MainTest {
         String[] emptyArgs = {};
         assertDoesNotThrow(() -> {
             try {
-                Main.main(emptyArgs);
+                EvaluationSystemMain.main(emptyArgs);
             } catch (Exception e) {
                 // Ignore connection failures because
                 // no server is available during unit testing.
             }
-        }, "Main should not throw an unhandled exception.");
+        }, "EvaluationSystemMain should not throw an unhandled exception.");
     }
 
     @Test
@@ -25,11 +25,11 @@ class MainTest {
         String[] customArgs = {"EVENING_RUSH", "20", "15", "400"};
         assertDoesNotThrow(() -> {
             try {
-                Main.main(customArgs);
+                EvaluationSystemMain.main(customArgs);
             } catch (Exception e) {
                 // Ignore connection failures.
             }
-        }, "Main should run successfully with custom arguments.");
+        }, "EvaluationSystemMain should run successfully with custom arguments.");
     }
 
     @Test
@@ -37,7 +37,7 @@ class MainTest {
         /// Verify that invalid numeric input causes an exception.
         String[] invalidArgs = {"MORNING_RUSH", "abc_not_a_number"};
         assertThrows(NumberFormatException.class, () -> {
-            Main.main(invalidArgs);
-        }, "Main should throw NumberFormatException for invalid numeric arguments.");
+            EvaluationSystemMain.main(invalidArgs);
+        }, "EvaluationSystemMain should throw NumberFormatException for invalid numeric arguments.");
     }
 }
