@@ -6,7 +6,7 @@ import java.beans.Transient;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 
-public class MainTest {
+public class ElevatorControllerMainTest {
     @Test
     public void testMissingElevatorID() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
