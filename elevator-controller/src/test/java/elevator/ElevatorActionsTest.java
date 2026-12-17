@@ -111,7 +111,7 @@ public class ElevatorActionsTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void testConstructor() {
-        ElevatorActions elevatordummy = new ElevatorActions("A", 25, 0, 20);
+        new ElevatorActions("A", 25, 0, 20);
     }
 
     @Test
