@@ -1,5 +1,9 @@
 package controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 //ΔΗΜΙΟΥΡΓΙΑ ΜΟΝΑΔΑΣ ΔΟΚΙΜΩΝ for CentralServiceTest
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -7,8 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import exceptions.InvalidFloorException;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CentralServiceTest {
 
@@ -52,19 +54,19 @@ class CentralServiceTest {
         assertEquals("B", assigned);
     }
 
-  
     @ParameterizedTest
     @CsvSource({
-        "3, 3",
-        "-1, 5",
-        "5, -1",
-        "2, 12",
-        "12, 2"
+            "3, 3",
+            "-1, 5",
+            "5, -1",
+            "2, 12",
+            "12, 2"
     })
     void testValidateTripRejectsSameOrInvalidFloors(int fromFloor, int toFloor) {
         assertThrows(InvalidFloorException.class, () -> service.assignElevator(fromFloor, toFloor));
     }
-  @Test
+
+    @Test
     void testFindBestElevatorWhenAlreadyOnPickupFloor() {
         tracker.updateFloor("A", 1);
         tracker.updateFloor("B", 5);
@@ -73,7 +75,8 @@ class CentralServiceTest {
         ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
         assertNotNull(best);
         assertEquals("B", best.getId());
-    }  
+    }
+
     @Test
     void testAssignElevatorAcceptsBoundaryFloors() throws InvalidFloorException {
         tracker.updateFloor("A", 0);
@@ -82,12 +85,14 @@ class CentralServiceTest {
         String assigned = service.assignElevator(0, 9);
         assertEquals("A", assigned);
     }
+
     @Test
     void testFindBestElevatorWhenAllAtSameFloor() {
         ElevatorTracker.ElevatorInfo best = service.findBestElevator(5);
         assertNotNull(best);
         assertEquals("A", best.getId());
     }
+
     @Test
     void testConstructorRejectsNonPositiveMaxFloors() {
         assertThrows(IllegalArgumentException.class, () -> new CentralService(tracker, 0));

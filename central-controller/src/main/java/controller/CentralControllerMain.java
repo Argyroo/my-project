@@ -7,17 +7,18 @@ public class CentralControllerMain {
             System.exit(1);
         }
         try {
-        int numbElevators = Integer.parseInt(args[0]);
-        int maxFloors = Integer.parseInt(args[1]);
+            int numbElevators = Integer.parseInt(args[0]);
+            int maxFloors = Integer.parseInt(args[1]);
 
-        System.out.println("Εκκίνηση Κεντρικού Ελέγχου με " + numbElevators + " ανελκυστήρες και " + maxFloors + " ορόφους.");
+            System.out.println(
+                    "Εκκίνηση Κεντρικού Ελέγχου με " + numbElevators + " ανελκυστήρες και " + maxFloors + " ορόφους.");
 
-        // Αρχικοποίηση Tracker και Υπηρεσίας
-        ElevatorTracker tracker = new ElevatorTracker(numbElevators,maxFloors);
-        CentralService centralService = new CentralService(tracker, maxFloors);
+            // Αρχικοποίηση Tracker και Υπηρεσίας
+            ElevatorTracker tracker = new ElevatorTracker(numbElevators, maxFloors);
+            CentralService centralService = new CentralService(tracker, maxFloors);
 
-        // Εκκίνηση REST API (ή ενσωματωμένου server)
-        RestApiController.startServer(centralService, tracker);
+            // Εκκίνηση REST API (ή ενσωματωμένου server)
+            RestApiController.startServer(centralService, tracker);
         } catch (NumberFormatException e) {
             System.err.println("Σφάλμα: Οι παράμετροι πρέπει να είναι ακέραιοι αριθμοί.");
             System.exit(1);

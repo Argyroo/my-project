@@ -6,22 +6,25 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 public class CentralClient {
-private static final String SERVER_URL = "http://localhost:8080/api/v1/dispatch";
-/**
+    private static final String SERVER_URL = "http://localhost:8080/api/v1/dispatch";
+
+    /**
      * Στέλνει ένα αίτημα κλήσης ανελκυστήρα στον Κεντρικό Ελεγκτή μέσω REST API.
-     * Δημιουργεί ένα JSON payload με τον όροφο εγκατάστασης και προορισμού 
+     * Δημιουργεί ένα JSON payload με τον όροφο εγκατάστασης και προορισμού
      * και εκτελεί HTTP POST αίτημα.
      *
      * @param installationFloor Ο όροφος όπου βρίσκεται ο χρήστης (source floor).
-     * @param destinationFloor  Ο όροφος στον οποίο επιθυμεί να μεταβεί ο χρήστης (destination floor).
-     * @return Το μήνυμα απάντησης από τον διακομιστή (response body) ή μήνυμα σφάλματος σε περίπτωση αποτυχίας.
+     * @param destinationFloor  Ο όροφος στον οποίο επιθυμεί να μεταβεί ο χρήστης
+     *                          (destination floor).
+     * @return Το μήνυμα απάντησης από τον διακομιστή (response body) ή μήνυμα
+     *         σφάλματος σε περίπτωση αποτυχίας.
      */
-   
+
     public String sendRequest(int installationFloor, int destinationFloor) {
         try {
             // Δημιουργία του JSON payload
-            String jsonPayload = String.format("{\"sourceFloor\":%d,\"destinationFloor\":%d}", 
-                                               installationFloor, destinationFloor);
+            String jsonPayload = String.format("{\"sourceFloor\":%d,\"destinationFloor\":%d}",
+                    installationFloor, destinationFloor);
 
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()

@@ -1,8 +1,10 @@
 package evaluator;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 public class MetricsCollectorTest {
 
@@ -59,7 +61,7 @@ public class MetricsCollectorTest {
         // Verify report generation.
         collector.recordSuccess(100L, 3);
         collector.recordFailure();
-        
+
         assertDoesNotThrow(() -> {
             collector.printReport("Test Scenario");
         });

@@ -1,8 +1,10 @@
 package evaluator;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 public class EvaluatorClientTest {
 
@@ -21,7 +23,7 @@ public class EvaluatorClientTest {
 
     @Test
     void testInvalidHostThrowsException() {
-        
+
         assertThrows(IllegalArgumentException.class, () -> {
             new EvaluatorClient("", 8080);
         });
@@ -35,7 +37,7 @@ public class EvaluatorClientTest {
 
     @Test
     void testInvalidPortThrowsException() {
-        
+
         assertThrows(IllegalArgumentException.class, () -> {
             new EvaluatorClient("localhost", 0);
         });
@@ -46,7 +48,7 @@ public class EvaluatorClientTest {
 
     @Test
     void testGetElevatorStatusInvalidIdThrowsException() {
-        
+
         assertThrows(IllegalArgumentException.class, () -> {
             client.getElevatorStatus("localhost", 8080, null);
         });
@@ -61,14 +63,14 @@ public class EvaluatorClientTest {
     @Test
     void testNegativeSourceFloorThrowsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            client.sendDispatchRequest(-1,5);
+            client.sendDispatchRequest(-1, 5);
         });
     }
 
     @Test
     void testNegativeDestinationFloorThrowsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            client.sendDispatchRequest(1,-5);
+            client.sendDispatchRequest(1, -5);
         });
     }
 }

@@ -1,22 +1,21 @@
 package elevator;
 
-import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.HttpExchange;
-
-import java.io.IOException;
-import java.io.OutputStream;
-import java.io.InputStreamReader;
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
-
-import java.util.regex.Pattern;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
 /**
  * HTTP server that exposes endpoints for dispatching elevator destinations
  * and querying current elevator status.
- */ 
+ */
 public class ElevatorServer {
     private final int port;
     private final ElevatorActions elevator;
@@ -26,14 +25,15 @@ public class ElevatorServer {
         this.port = port;
         this.elevator = elevator;
     }
-/**
+
+    /**
      * Starts the HTTP server and registers the destination and status endpoints.
      *
      * @throws IOException if the server socket cannot be created or bound
      */
     public void start() throws IOException {
         this.server = HttpServer.create(new InetSocketAddress(port), 0); // <-- 2. Assign to the field
-       String basePath = "/api/v1/elevators/" + elevator.getId();
+        String basePath = "/api/v1/elevators/" + elevator.getId();
 
         // 1. POST /api/v1/elevators/{id}/destinations (Εντολή από CentralService)
         server.createContext(basePath + "/destinations", exchange -> {
@@ -73,8 +73,7 @@ public class ElevatorServer {
                     elevator.getCurrentfloor(),
                     elevator.getDirection().name(),
                     elevator.getStatus().name(),
-                    elevator.getDoorState()
-            );
+                    elevator.getDoorState());
             sendJson(exchange, 200, json);
         });
 

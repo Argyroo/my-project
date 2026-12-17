@@ -2,17 +2,16 @@ package evaluator;
 
 import java.net.http.HttpResponse;
 import java.util.Random;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.logging.Logger;
 
 /**
  * Executes evaluation scenarios and collects performance metrics.
  */
 public class ScenarioRunner {
 
-    private static final Logger logger =
-            Logger.getLogger(ScenarioRunner.class.getName());
+    private static final Logger logger = Logger.getLogger(ScenarioRunner.class.getName());
 
     private final EvaluatorClient client;
     private final MetricsCollector metrics;
@@ -21,7 +20,7 @@ public class ScenarioRunner {
     /**
      * Creates a scenario runner.
      *
-     * @param client evaluator client
+     * @param client  evaluator client
      * @param metrics metrics collector
      */
     public ScenarioRunner(EvaluatorClient client, MetricsCollector metrics) {
@@ -33,12 +32,12 @@ public class ScenarioRunner {
      * Executes an evaluation scenario.
      *
      * @param scenarioType scenario type
-     * @param numRequests number of requests
-     * @param maxFloors total number of floors
-     * @param delayMs delay between requests in milliseconds
+     * @param numRequests  number of requests
+     * @param maxFloors    total number of floors
+     * @param delayMs      delay between requests in milliseconds
      */
     public void runScenario(String scenarioType, int numRequests, int maxFloors, int delayMs) {
-        
+
         if (maxFloors < 2) {
             throw new IllegalArgumentException("maxFloors must be at least 2");
         }
@@ -84,8 +83,8 @@ public class ScenarioRunner {
      * Executes a single dispatch request.
      *
      * @param requestId request identifier
-     * @param source source floor
-     * @param dest destination floor
+     * @param source    source floor
+     * @param dest      destination floor
      */
     private void executeSingleRequest(int requestId, int source, int dest) {
         long startTime = System.currentTimeMillis();
@@ -117,12 +116,12 @@ public class ScenarioRunner {
             metrics.recordFailure();
         }
     }
-    
+
     /**
      * Extracts a string value from a JSON response.
      *
      * @param json json text
-     * @param key json key
+     * @param key  json key
      * @return extracted value or "?"
      */
     private String extractString(String json, String key) {
@@ -130,12 +129,12 @@ public class ScenarioRunner {
         Matcher m = p.matcher(json);
         return m.find() ? m.group(1) : "?";
     }
-    
+
     /**
      * Extracts an integer value from a JSON response.
      *
      * @param json json text
-     * @param key json key
+     * @param key  json key
      * @return extracted integer or 0
      */
     private int extractInt(String json, String key) {
