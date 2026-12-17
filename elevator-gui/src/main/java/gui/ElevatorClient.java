@@ -9,7 +9,7 @@ import java.time.Duration;
  * HTTP Client για την επικοινωνία του GUI με τον Central Controller (θύρα 8080).
  */
 public class ElevatorClient {
-    private final String baseURL;
+    private final String baseUrl;
     private final HttpClient httpClient;
     public ElevatorClient(String baseUrl) {
         this.baseUrl = baseUrl;
