@@ -1,9 +1,5 @@
 package controller;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import exceptions.InvalidFloorException;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -14,6 +10,11 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import exceptions.InvalidFloorException;
+
 /**
  * Υλοποιεί το REST API του Central Controller για την επικοινωνία
  * με εξωτερικούς clients (π.χ. πίνακες κλήσης ορόφων ή monitoring dashboard).
@@ -21,7 +22,8 @@ import java.util.regex.Pattern;
 public class RestApiController {
 
     /**
-     * Εκκινεί τον ενσωματωμένο HTTP Server στη θύρα 8080 και ορίζει τα διαθέσιμα endpoints.
+     * Εκκινεί τον ενσωματωμένο HTTP Server στη θύρα 8080 και ορίζει τα διαθέσιμα
+     * endpoints.
      */
     public static void startServer(CentralService centralService, ElevatorTracker tracker) {
         try {
@@ -57,8 +59,7 @@ public class RestApiController {
                     String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
                     String jsonResponse = String.format(
                             "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
-                            escapeJson(assignedElevatorId)
-                    );
+                            escapeJson(assignedElevatorId));
                     sendResponse(exchange, 200, jsonResponse);
                 } catch (InvalidFloorException ex) {
                     sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");
@@ -78,12 +79,12 @@ public class RestApiController {
 
                 String overviewJson = String.format(
                         "{\"status\": \"All systems operational\", \"totalElevators\": %d}",
-                        tracker.getAllElevators().size()
-                );
+                        tracker.getAllElevators().size());
                 sendResponse(exchange, 200, overviewJson);
             });
 
-            // 3. Endpoint: POST /api/v1/elevators/{id}/floor (Δυναμική ενημέρωση θέσης από τους ανελκυστήρες)
+            // 3. Endpoint: POST /api/v1/elevators/{id}/floor (Δυναμική ενημέρωση θέσης από
+            // τους ανελκυστήρες)
             server.createContext("/api/v1/elevators/", exchange -> {
                 if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                     exchange.sendResponseHeaders(405, -1);
@@ -110,10 +111,13 @@ public class RestApiController {
                 try {
                     boolean updated = tracker.updateFloor(elevatorId, newFloor);
                     if (updated) {
-                        System.out.println("[Central] Ενημέρωση θέσης: Ανελκυστήρας " + elevatorId + " -> Όροφος " + newFloor);
-                        sendResponse(exchange, 200, "{\"status\": \"updated\", \"id\": \"" + escapeJson(elevatorId) + "\", \"floor\": " + newFloor + "}");
+                        System.out.println(
+                                "[Central] Ενημέρωση θέσης: Ανελκυστήρας " + elevatorId + " -> Όροφος " + newFloor);
+                        sendResponse(exchange, 200, "{\"status\": \"updated\", \"id\": \"" + escapeJson(elevatorId)
+                                + "\", \"floor\": " + newFloor + "}");
                     } else {
-                        sendResponse(exchange, 404, "{\"error\": \"Elevator not found: " + escapeJson(elevatorId) + "\"}");
+                        sendResponse(exchange, 404,
+                                "{\"error\": \"Elevator not found: " + escapeJson(elevatorId) + "\"}");
                     }
                 } catch (IllegalArgumentException ex) {
                     sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");

@@ -1,9 +1,11 @@
 package elevator;
 
 import static org.junit.Assert.assertEquals;
+
 import java.util.Arrays;
-import org.junit.Test;
 import java.util.Map;
+
+import org.junit.Test;
 
 public class ElevatorActionsTest {
     ElevatorActions elevator = new ElevatorActions("A", 2, 0, 20);

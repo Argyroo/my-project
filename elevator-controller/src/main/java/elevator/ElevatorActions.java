@@ -40,7 +40,10 @@ public class ElevatorActions {
     private OperationalStatus opstatus;
     private StopReason whyItStopped;
     private StopReason targetReason;
-    private record Stop(int floor, StopReason reason) {}
+
+    private record Stop(int floor, StopReason reason) {
+    }
+
     private boolean doorsopen;
 
     // Stores upcoming destinations
@@ -58,7 +61,7 @@ public class ElevatorActions {
         this.id = id.toUpperCase(Locale.ROOT);
         this.passengers = 0;
 
-        //Εχω βαλει όριο 500 κιλά για τωρα το αλλαζουμε αν δε βολευει 
+        // Εχω βαλει όριο 500 κιλά για τωρα το αλλαζουμε αν δε βολευει
         this.capacityKg = 500.0;
         this.currentLoadKg = 0.0;
         this.currentfloor = currentfloor;
@@ -141,14 +144,13 @@ public class ElevatorActions {
     public synchronized void subtractPassengers() {
         if (passengers == 0) {
             throw new IllegalStateException(
-                "There are no passengers to remove."
-            );
+                    "There are no passengers to remove.");
         }
 
         passengers--;
     }
 
-    //adds weight of new passengers
+    // adds weight of new passengers
     public synchronized void addLoadKg(double weightKg) {
         if (!Double.isFinite(weightKg) || weightKg <= 0) {
             throw new IllegalStateException("Invalid weight.");
@@ -161,7 +163,7 @@ public class ElevatorActions {
         }
     }
 
-    //subtracts weight of new passengers
+    // subtracts weight of new passengers
     public synchronized void subtractLoadKg(double weightKg) {
         if (!Double.isFinite(weightKg) || weightKg <= 0 || weightKg > currentLoadKg) {
             throw new IllegalStateException("Invalid weight");
@@ -172,7 +174,6 @@ public class ElevatorActions {
             opstatus = OperationalStatus.OK;
         }
     }
-
 
     // Adds pickup and destination
     public synchronized void addTrip(int pickupFloor, int destinationFloor) {
@@ -190,15 +191,16 @@ public class ElevatorActions {
     public synchronized void moveToFloor(int floor) {
         moveToFloor(floor, null);
     }
+
     public synchronized void moveToFloor(int floor, StopReason reason) {
         validateFloor(floor);
         pendingStops.addLast(new Stop(floor, reason));
     }
-    
+
     // Arrival stops movement and opens doors
     public synchronized void step() {
-        //If the cargo is over load capacity the elevator shouldn't make the trip
-        if (opstatus != OperationalStatus.OK){
+        // If the cargo is over load capacity the elevator shouldn't make the trip
+        if (opstatus != OperationalStatus.OK) {
             stop();
             System.out.println("Elevator cannot move:" + opstatus);
             return;
@@ -210,7 +212,7 @@ public class ElevatorActions {
 
         if (targetfloor == null) {
             Stop nextStop = pendingStops.pollFirst();
-            
+
             if (nextStop == null) {
                 stop();
                 return;
@@ -256,10 +258,10 @@ public class ElevatorActions {
         direction = Direction.IDLE;
     }
 
-    //getter για τις σχεδιασμένες στασεις εκτος απο την ακριβως επομενη
+    // getter για τις σχεδιασμένες στασεις εκτος απο την ακριβως επομενη
     public synchronized List<Integer> getNextStops() {
         List<Integer> floors = new ArrayList<Integer>();
-        
+
         for (Stop anotherstop : pendingStops) {
             floors.add(anotherstop.floor);
         }
@@ -267,10 +269,10 @@ public class ElevatorActions {
         return Collections.unmodifiableList(floors);
     }
 
-    //getter για να βλεπουμε όλες τις προγραμματισμενες στασεις
+    // getter για να βλεπουμε όλες τις προγραμματισμενες στασεις
     public synchronized List<Integer> getActiveRoute() {
-        List <Integer> route = new ArrayList<>();
-        
+        List<Integer> route = new ArrayList<>();
+
         if (targetfloor != null) {
             route.add(targetfloor);
         }

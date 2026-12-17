@@ -23,7 +23,7 @@ public class MetricsCollector {
     /**
      * Records a successful request with an estimated waiting time.
      *
-     * @param responseTimeMs response time in milliseconds
+     * @param responseTimeMs   response time in milliseconds
      * @param estimatedWaitSec estimated waiting time in seconds
      */
     public synchronized void recordSuccess(
@@ -74,8 +74,7 @@ public class MetricsCollector {
         System.out.println("Successful assignments : " + successfulRequests);
         System.out.println("Failed requests        : " + failedRequests);
         if (successfulRequests > 0) {
-            double averageResponseMs =
-                    (double) totalResponseTimeMs / successfulRequests;
+            double averageResponseMs = (double) totalResponseTimeMs / successfulRequests;
             System.out.printf(
                     "Mean successful API response time: %.2f ms%n",
                     averageResponseMs);
@@ -84,8 +83,7 @@ public class MetricsCollector {
                     "Mean successful API response time: unavailable");
         }
         if (estimatedWaitSamples > 0) {
-            double averageEstimatedWaitSec =
-                    (double) totalEstimatedWaitSec / estimatedWaitSamples;
+            double averageEstimatedWaitSec = (double) totalEstimatedWaitSec / estimatedWaitSamples;
             System.out.printf(
                     "Mean estimated waiting time: %.2f sec (%d samples)%n",
                     averageEstimatedWaitSec, estimatedWaitSamples);

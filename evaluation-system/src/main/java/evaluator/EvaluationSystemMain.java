@@ -12,7 +12,7 @@ public class EvaluationSystemMain {
         String scenario = args.length > 0 ? args[0] : "MORNING_RUSH";
         int numRequests = args.length > 1 ? Integer.parseInt(args[1]) : 10;
         int totalFloors = args.length > 2 ? Integer.parseInt(args[2]) : 10;
-        int delayMs     = args.length > 3 ? Integer.parseInt(args[3]) : 500;
+        int delayMs = args.length > 3 ? Integer.parseInt(args[3]) : 500;
 
         System.out.println("=== EVALUATION AND TESTING SYSTEM ===");
         System.out.println("Scenario: " + scenario + " | Requests: " + numRequests + " | Floors: " + totalFloors);

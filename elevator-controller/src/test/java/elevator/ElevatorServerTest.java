@@ -1,20 +1,23 @@
 package elevator;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
 
 public class ElevatorServerTest {
     private ElevatorServer server;
     private ElevatorActions elevator;
     private HttpClient client;
     private final int testPort = 8085;
+
     @Before
     public void setUp() throws Exception {
         elevator = new ElevatorActions("A", 0, 0, 10);
@@ -29,7 +32,8 @@ public class ElevatorServerTest {
             server.stop();
         }
     }
-        @Test
+
+    @Test
     public void testGetElevator() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/status"))
@@ -41,7 +45,8 @@ public class ElevatorServerTest {
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("floor") || response.body().contains("currentFloor"));
     }
-        @Test
+
+    @Test
     public void testPostElevator() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/destinations"))
@@ -54,7 +59,8 @@ public class ElevatorServerTest {
         assertEquals(200, response.statusCode());
         assertEquals(5, elevator.getNextStops().get(0).intValue());
     }
-        @Test
+
+    @Test
     public void testDeleteNotAllowed() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + testPort + "/api/v1/elevators/A/status"))
@@ -66,4 +72,3 @@ public class ElevatorServerTest {
         assertEquals(405, response.statusCode());
     }
 }
-
