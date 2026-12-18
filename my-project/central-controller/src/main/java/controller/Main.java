@@ -1,0 +1,22 @@
+package controller;
+
+public class Main {
+    public static void main(String[] args) {
+        if (args.length < 2) {
+            System.out.println("Χρήση: java controller.Main <num_elevators> <num_floors>");
+            System.exit(1);
+        }
+
+        int numbElevators = Integer.parseInt(args[0]);
+        int maxFloors = Integer.parseInt(args[1]);
+
+        System.out.println("Εκκίνηση Κεντρικού Ελέγχου με " + numbElevators + " ανελκυστήρες και " + maxFloors + " ορόφους.");
+
+        // Αρχικοποίηση Tracker και Υπηρεσίας
+        ElevatorTracker tracker = new ElevatorTracker(numbElevators,maxFloors);
+        CentralService centralService = new CentralService(tracker, maxFloors);
+
+        // Εκκίνηση REST API (ή ενσωματωμένου server)
+        RestApiController.startServer(centralService, tracker);
+    }
+}
