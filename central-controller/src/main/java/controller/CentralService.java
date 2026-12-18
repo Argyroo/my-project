@@ -8,10 +8,10 @@ import java.util.Objects;
 
 import exceptions.InvalidFloorException;
 
-//Περιέχει τη λογική Destination Dispatch.
+// Περιέχει τη λογική Destination Dispatch.
 /**
- * - Coordinates elevator selection and trip assignment across tracked
- * elevators.
+ * Συντονίζει την επιλογή ανελκυστήρα και την ανάθεση διαδρομών στους
+ * καταγεγραμμένους ανελκυστήρες.
  */
 public class CentralService {
 
@@ -20,15 +20,14 @@ public class CentralService {
     private final HttpClient httpClient;
 
     /**
-     * - Creates a new central service for managing elevator assignments.
+     * Δημιουργεί μια νέα κεντρική υπηρεσία για τη διαχείριση αναθέσεων
+     * ανελκυστήρων.
      *
-     * - @param tracker tracker maintaining current elevator positions and state
-     * - @param maxFloors total number of floors in the building (must be positive)
-     * - @throws NullPointerException if {@code tracker} is {@code null}
-     * - @throws IllegalArgumentException if {@code maxFloors} is less than or equal
-     * to zero
+     * @param tracker ο tracker που διατηρεί τις τρέχουσες θέσεις και καταστάσεις
+     * @param maxFloors το μέγιστο πλήθος ορόφων του κτιρίου (πρέπει να είναι θετικό)
+     * @throws NullPointerException αν το {@code tracker} είναι {@code null}
+     * @throws IllegalArgumentException αν το {@code maxFloors} είναι μικρότερο ή ίσο του μηδενός
      */
-
     public CentralService(ElevatorTracker tracker, int maxFloors) {
         this.tracker = Objects.requireNonNull(
                 tracker, "ElevatorTracker must not be null.");
@@ -40,20 +39,46 @@ public class CentralService {
         this.httpClient = HttpClient.newHttpClient();
     }
 
+    /**
+     * Ελέγχει αν ο δοθείς όροφος είναι έγκυρος σύμφωνα με τον tracker.
+     *
+     * @param floor ο όροφος προς έλεγχο
+     * @return {@code true} αν ο όροφος είναι έγκυρος, αλλιώς {@code false}
+     */
     public boolean isValidFloor(int floor) {
         return tracker.isValidFloor(floor);
     }
 
+    /**
+     * Επικυρώνει ότι ο όροφος βρίσκεται εντός έγκυρων ορίων.
+     *
+     * @param floor ο όροφος προς έλεγχο
+     * @throws InvalidFloorException αν ο όροφος δεν είναι έγκυρος
+     */
     public void validateFloorInRange(int floor) throws InvalidFloorException {
         if (!isValidFloor(floor)) {
             throw new InvalidFloorException("Invalid floor: " + floor);
         }
     }
 
+    /**
+     * Υπολογίζει την απόσταση σε ορόφους μεταξύ δύο σημείων.
+     *
+     * @param floor1 ο πρώτος όροφος
+     * @param floor2 ο δεύτερος όροφος
+     * @return η απόλυτη διαφορά ορόφων
+     */
     public int calculateFloorDistance(int floor1, int floor2) {
         return Math.abs(floor1 - floor2);
     }
 
+    /**
+     * Επικυρώνει τους ορόφους παραλαβής και προορισμού μιας διαδρομής.
+     *
+     * @param pickupFloor ο όροφος παραλαβής
+     * @param destinationFloor ο όροφος προορισμού
+     * @throws InvalidFloorException αν κάποιος όροφος είναι εκτός ορίων ή αν είναι ίδιοι
+     */
     public void validateTrip(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateFloorInRange(pickupFloor);
         validateFloorInRange(destinationFloor);
@@ -66,13 +91,11 @@ public class CentralService {
     // Αλγόριθμος Destination Dispatch
 
     /**
-     * - Selects the closest available elevator to the requested pickup floor.
+     * Επιλέγει τον πλησιέστερο διαθέσιμο ανελκυστήρα για τον όροφο κλήσης.
      *
-     * - @param pickupFloor floor where the passenger is waiting
-     * - @return the chosen {@link ElevatorTracker.ElevatorInfo}, or {@code null} if
-     * none is available
+     * @param pickupFloor ο όροφος όπου περιμένει ο επιβάτης
+     * @return τον επιλεγμένο {@link ElevatorTracker.ElevatorInfo} ή {@code null} αν δεν υπάρχει διαθέσιμος
      */
-
     public ElevatorTracker.ElevatorInfo findBestElevator(int pickupFloor) {
         if (!isValidFloor(pickupFloor)) {
             return null;
@@ -100,16 +123,13 @@ public class CentralService {
     }
 
     /**
-     * - Validates pickup and destination floors and assigns an elevator for the
-     * trip.
+     * Επικυρώνει τους ορόφους και αναθέτει διαδρομή σε ανελκυστήρα.
      *
-     * - @param fromFloor starting floor of the trip
-     * - @param toFloor destination floor of the trip
-     * - @return the identifier of the assigned elevator
-     * - @throws InvalidFloorException if the floors are equal or outside valid
-     * bounds
+     * @param pickupFloor ο όροφος εκκίνησης της διαδρομής
+     * @param destinationFloor ο όροφος προορισμού της διαδρομής
+     * @return το αναγνωριστικό του ανελκυστήρα που ανατέθηκε
+     * @throws InvalidFloorException αν οι όροφοι είναι ίσοι ή εκτός έγκυρων ορίων
      */
-
     public String assignElevator(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateTrip(pickupFloor, destinationFloor);
         ElevatorTracker.ElevatorInfo chosen = findBestElevator(pickupFloor);
@@ -127,7 +147,15 @@ public class CentralService {
         return chosen.getId();
     }
 
+    /**
+     * Αποστέλλει ασύγχρονα στάση στον ανελκυστήρα μέσω HTTP POST.
+     *
+     * @param elevator τα στοιχεία του ανελκυστήρα στόχου
+     * @param stopFloor ο όροφος στάσης προς αποστολή
+     */
     public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int stopFloor) {
+        Objects.requireNonNull(elevator, "ElevatorInfo must not be null.");
+
         String jsonPayload = String.format("{\"stopFloor\": %d}", stopFloor);
         URI uri = URI.create(
                 "http://localhost:" + elevator.getPort() + "/api/v1/elevators/" + elevator.getId() + "/destinations");
@@ -152,10 +180,20 @@ public class CentralService {
                 });
     }
 
+    /**
+     * Επιστρέφει τον tracker των ανελκυστήρων.
+     *
+     * @return το αντικείμενο {@link ElevatorTracker}
+     */
     public ElevatorTracker getTracker() {
         return tracker;
     }
 
+    /**
+     * Επιστρέφει το μέγιστο πλήθος ορόφων.
+     *
+     * @return το μέγιστο πλήθος ορόφων
+     */
     public int getMaxFloors() {
         return maxFloors;
     }
