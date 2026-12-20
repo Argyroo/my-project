@@ -2,6 +2,10 @@ package gui;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
+import java.awt.event.ActionEvent;
+import java.lang.Exception;
+import java.util.concurrent.ExecutionException;
 
 public class ElevatorFrame extends JFrame {
 
@@ -12,7 +16,7 @@ public class ElevatorFrame extends JFrame {
     public ElevatorFrame(ElevatorClient client, int minFloor, int maxFloor) {
 
         this.client = client;
-        
+
         currentFloorBox = new JComboBox<>();
         currentFloorBox.setPreferredSize(new Dimension(70, 30));
         currentFloorBox.setFont(new Font("SansSerif", Font.PLAIN, 16));
@@ -54,8 +58,24 @@ public class ElevatorFrame extends JFrame {
 
         JPanel buttonPanel = new JPanel(new GridLayout(0, 3, 10, 10));
         buttonPanel.setBackground(backgroundColor);
-        for(int f = minFloor; f <= maxFloor; f++) {
-            buttonPanel.add(new CircularButton(String.valueOf(f)));
+        for (int f = minFloor; f <= maxFloor; f++) {
+            CircularButton button = new CircularButton(String.valueOf(f));
+            buttonPanel.add(button);
+
+            final int destinationFloor = f;
+            button.addActionListener(new ActionListener() {
+            @Override
+                public void actionPerformed(ActionEvent e) {
+                    int sourceFloor = (Integer) currentFloorBox.getSelectedItem();
+
+                    if (sourceFloor == destinationFloor) {
+                        displayArea.setText("Please select a different floor.");
+                        return;
+                    }
+
+                    sendElevatorRequest(sourceFloor, destinationFloor);
+                }
+            });
         }
 
         add(buttonPanel, BorderLayout.CENTER);
@@ -65,5 +85,29 @@ public class ElevatorFrame extends JFrame {
 
         topPanel.setOpaque(false);
         buttonPanel.setOpaque(false);
+    }
+
+    private void sendElevatorRequest(int sourceFloor, int destinationFloor) {
+        displayArea.setText("Requesting elevator...");
+        SwingWorker<String, Void> worker = new SwingWorker<String,Void>() {
+            @Override
+            protected String doInBackground() throws Exception {
+                String response = client.requestElevator(sourceFloor, destinationFloor);
+                return response;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    String response = get();
+                    displayArea.setText(response);
+                } catch (InterruptedException e) {
+                    displayArea.setText("Request was interrupted.");
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    displayArea.setText("Request failed: " + e.getCause());
+                }
+            }
+        }
     }
 }
