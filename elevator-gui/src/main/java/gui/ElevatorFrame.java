@@ -1,31 +1,98 @@
+
 package gui;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JFrame;
+import javax.swing.JComboBox;
+import javax.swing.JTextArea;
+import javax.swing.JPanel;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingWorker;
+
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Insets;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 import java.awt.event.ActionEvent;
-import java.lang.Exception;
 import java.util.concurrent.ExecutionException;
 
+/**
+ * Γραφικό τερματικό για την επιλογή ορόφου
+ * και την ανάθεση ανελκυστήρα στον επιβάτη.
+ */
 public class ElevatorFrame extends JFrame {
 
+    /** Πλάτος παραθύρου. */
+    private static final int WINDOW_WIDTH = 600;
+
+    /** Ύψος παραθύρου. */
+    private static final int WINDOW_HEIGHT = 500;
+
+    /** Πλάτος αναπτυσσόμενου μενού. */
+    private static final int COMBO_BOX_WIDTH = 70;
+
+    /** Ύψος αναπτυσσόμενου μενού. */
+    private static final int COMBO_BOX_HEIGHT = 30;
+
+    /** Μέγεθος γραμματοσειράς. */
+    private static final int FONT_SIZE = 16;
+
+    /** Κατακόρυφο περιθώριο περιοχής μηνυμάτων. */
+    private static final int VERTICAL_MARGIN = 8;
+
+    /** Οριζόντιο περιθώριο περιοχής μηνυμάτων. */
+    private static final int HORIZONTAL_MARGIN = 10;
+
+    /** Απόσταση μεταξύ των στοιχείων του παραθύρου. */
+    private static final int COMPONENT_GAP = 10;
+
+    /** Αριθμός στηλών του πίνακα κουμπιών. */
+    private static final int BUTTON_COLUMNS = 3;
+
+    /** Αριθμός γραμμών της περιοχής μηνυμάτων. */
+    private static final int DISPLAY_ROWS = 2;
+
+    /** Πελάτης HTTP για επικοινωνία με τον Κεντρικό Ελεγκτή. */
     private final ElevatorClient client;
+
+    /** Μενού επιλογής τρέχοντος ορόφου. */
     private final JComboBox<Integer> currentFloorBox;
+
+    /** Περιοχή εμφάνισης μηνυμάτων προς τον επιβάτη. */
     private final JTextArea displayArea;
 
-    public ElevatorFrame(ElevatorClient client, int minFloor, int maxFloor) {
+    /** Δηλώνει αν βρίσκεται σε εξέλιξη κάποιο αίτημα. */
+    private boolean requestInProgress = false;
 
-        this.client = client;
+    /**
+     * Δημιουργεί το γραφικό τερματικό του ανελκυστήρα.
+     *
+     * @param elevatorClient ο πελάτης HTTP
+     * @param minFloor ο ελάχιστος όροφος
+     * @param maxFloor ο μέγιστος όροφος
+     */
+    public ElevatorFrame(final ElevatorClient elevatorClient,
+            final int minFloor, final int maxFloor) {
+
+        this.client = elevatorClient;
 
         currentFloorBox = new JComboBox<>();
-        currentFloorBox.setPreferredSize(new Dimension(70, 30));
-        currentFloorBox.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        currentFloorBox.setPreferredSize(
+                new Dimension(COMBO_BOX_WIDTH, COMBO_BOX_HEIGHT));
+        currentFloorBox.setFont(
+                new Font("SansSerif", Font.PLAIN, FONT_SIZE));
 
         displayArea = new JTextArea();
         displayArea.setEditable(false);
         displayArea.setText("Please select a destination floor.");
-        displayArea.setRows(2);
-        displayArea.setMargin(new Insets(8, 10, 8, 10));
+        displayArea.setRows(DISPLAY_ROWS);
+        displayArea.setMargin(new Insets(
+                VERTICAL_MARGIN, HORIZONTAL_MARGIN,
+                VERTICAL_MARGIN, HORIZONTAL_MARGIN));
         displayArea.setLineWrap(true);
         displayArea.setWrapStyleWord(true);
 
@@ -33,16 +100,18 @@ public class ElevatorFrame extends JFrame {
         Color backgroundColor = Color.decode("#FCE4EC");
         getContentPane().setBackground(backgroundColor);
         setTitle("Smart Elevators - Γραφικό Τερματικό");
-        setSize(600, 500);
-        setLayout(new BorderLayout(10, 10));
+        setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        setLayout(new BorderLayout(COMPONENT_GAP, COMPONENT_GAP));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
         // Current floor selection panel
         JPanel topPanel = new JPanel(new FlowLayout());
         topPanel.setBackground(backgroundColor);
+
         JLabel floorLabel = new JLabel("Select current floor:");
-        floorLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        floorLabel.setFont(
+                new Font("SansSerif", Font.BOLD, FONT_SIZE));
 
         // Populate the dropdown menu
         for (int f = minFloor; f <= maxFloor; f++) {
@@ -56,20 +125,31 @@ public class ElevatorFrame extends JFrame {
         // Add the top panel to the window
         add(topPanel, BorderLayout.NORTH);
 
-        JPanel buttonPanel = new JPanel(new GridLayout(0, 3, 10, 10));
+        JPanel buttonPanel = new JPanel(new GridLayout(
+                0, BUTTON_COLUMNS, COMPONENT_GAP, COMPONENT_GAP));
         buttonPanel.setBackground(backgroundColor);
+
+        // Create the necessary number of buttons
         for (int f = minFloor; f <= maxFloor; f++) {
-            CircularButton button = new CircularButton(String.valueOf(f));
+            CircularButton button =
+                    new CircularButton(String.valueOf(f));
             buttonPanel.add(button);
 
             final int destinationFloor = f;
+
             button.addActionListener(new ActionListener() {
-            @Override
-                public void actionPerformed(ActionEvent e) {
-                    int sourceFloor = (Integer) currentFloorBox.getSelectedItem();
+                @Override
+                public void actionPerformed(final ActionEvent e) {
+                    if (requestInProgress) {
+                        return;
+                    }
+
+                    int sourceFloor =
+                            (Integer) currentFloorBox.getSelectedItem();
 
                     if (sourceFloor == destinationFloor) {
-                        displayArea.setText("Please select a different floor.");
+                        displayArea.setText(
+                                "Please select a different floor.");
                         return;
                     }
 
@@ -87,12 +167,25 @@ public class ElevatorFrame extends JFrame {
         buttonPanel.setOpaque(false);
     }
 
-    private void sendElevatorRequest(int sourceFloor, int destinationFloor) {
+    /**
+     * Αποστέλλει ασύγχρονα αίτημα ανάθεσης ανελκυστήρα.
+     *
+     * @param sourceFloor ο όροφος εκκίνησης
+     * @param destinationFloor ο όροφος προορισμού
+     */
+    private void sendElevatorRequest(final int sourceFloor,
+            final int destinationFloor) {
+
+        requestInProgress = true;
         displayArea.setText("Requesting elevator...");
-        SwingWorker<String, Void> worker = new SwingWorker<String,Void>() {
+
+        SwingWorker<String, Void> worker =
+                new SwingWorker<String, Void>() {
+
             @Override
             protected String doInBackground() throws Exception {
-                String response = client.requestElevator(sourceFloor, destinationFloor);
+                String response = client.requestElevator(
+                        sourceFloor, destinationFloor);
                 return response;
             }
 
@@ -100,14 +193,26 @@ public class ElevatorFrame extends JFrame {
             protected void done() {
                 try {
                     String response = get();
-                    displayArea.setText(response);
+
+                    displayArea.setText(
+                            PassengerResponseFormatter
+                                    .formatPassengerResponse(response));
+
                 } catch (InterruptedException e) {
                     displayArea.setText("Request was interrupted.");
                     Thread.currentThread().interrupt();
+
                 } catch (ExecutionException e) {
-                    displayArea.setText("Request failed: " + e.getCause());
+                    displayArea.setText(
+                            "Unable to communicate with the system. "
+                            + "Please try again later.");
+
+                } finally {
+                    requestInProgress = false;
                 }
             }
-        }
+        };
+
+        worker.execute();
     }
 }
