@@ -29,7 +29,36 @@ public class RestApiController {
         try {
             // Δημιουργία HTTP server στη θύρα 8080
             HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+            // Endpoint: GET /api/v1/system/config
+            // Επιστρέφει τις παραμέτρους λειτουργίας του κτιρίου.
+            server.createContext("/api/v1/system/config", exchange -> {
 
+                // Επιτρέπονται μόνο αιτήματα GET.
+                if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    exchange.getResponseHeaders().set("Allow", "GET");
+                    exchange.sendResponseHeaders(405, -1);
+                    exchange.close();
+                    return;
+                }
+
+                // Ανάκτηση του συνολικού αριθμού ορόφων.
+                int totalFloors = centralService.getMaxFloors();
+
+                // Καθορισμός των έγκυρων ορίων ορόφων.
+                int minFloor = 0;
+                int maxFloor = totalFloors - 1;
+
+                // Δημιουργία απάντησης σε μορφή JSON.
+                String configJson = String.format(
+                        java.util.Locale.ROOT,
+                        "{\"totalFloors\":%d,\"minFloor\":%d,\"maxFloor\":%d}",
+                        totalFloors,
+                        minFloor,
+                        maxFloor);
+
+                // Αποστολή της διαμόρφωσης στον πελάτη.
+                sendResponse(exchange, 200, configJson);
+            });
             // 1. Endpoint: POST /api/v1/dispatch (Αίτημα κλήσης ανελκυστήρα από χρήστη)
             server.createContext("/api/v1/dispatch", exchange -> {
                 if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
