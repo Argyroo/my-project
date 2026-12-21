@@ -114,8 +114,8 @@ public class CentralService {
             }
 
             int distance = calculateFloorDistance(currentFloor, pickupFloor);
-            // TODO: Βελτίωση της επιλογής ανελκυστήρα σε περίπτωση
-            // ίσης απόστασης, ώστε να μην επιλέγεται πάντα ο πρώτος.
+            // TODO: Διόρθωση αλγορίθμου εύρεσης βέλτιστου ανελκυστήρα.
+            //Επιλέγεται πάντα ο Α.
             if (distance < minDistance) {
                 minDistance = distance;
                 best = elevator;
