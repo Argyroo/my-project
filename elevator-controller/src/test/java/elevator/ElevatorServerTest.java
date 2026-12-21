@@ -1,0 +1,68 @@
+package elevator;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class ElevatorServerTest {
+    private ElevatorServer server;
+    private ElevatorActions elevator;
+    private HttpClient client;
+    private final int testPort = 8085;
+    @Before
+    public void setUp() throws Exception {
+        elevator = new ElevatorActions("A", 0, 0, 10);
+        server = new ElevatorServer(testPort, elevator);
+        server.start();
+        client = HttpClient.newHttpClient();
+    }
+
+    @After
+    public void tearDown() {
+        if (server != null) {
+            server.stop();
+        }
+    }
+        @Test
+    public void testGetElevator() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("floor"));
+    }
+        @Test
+    public void testPostElevator() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"floor\": 5}"))
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertEquals(5, elevator.getNextStops().get(0).intValue());
+    }
+        @Test
+    public void testDeleteNotAllowed() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + testPort + "/elevator"))
+                .DELETE()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(405, response.statusCode());
+    }
+}
+

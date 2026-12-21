@@ -3,6 +3,11 @@ package controller;
 //ΔΗΜΙΟΥΡΓΙΑ ΜΟΝΑΔΑΣ ΔΟΚΙΜΩΝ for CentralServiceTest
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import exceptions.InvalidFloorException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class CentralServiceTest {
@@ -39,7 +44,7 @@ class CentralServiceTest {
     }
 
     @Test
-    void testAssignElevatorReturnsCorrectId() {
+    void testAssignElevatorReturnsCorrectId() throws InvalidFloorException {
         tracker.updateFloor("A", 1);
         tracker.updateFloor("B", 8);
 
@@ -47,10 +52,13 @@ class CentralServiceTest {
         assertEquals("B", assigned);
     }
 
-    @Test
-    void testValidateTripRejectsSameOrInvalidFloors() {
-        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(3, 3));
-        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(-1, 5));
-        assertThrows(IllegalArgumentException.class, () -> service.assignElevator(2, 12));
+    @ParameterizedTest
+    @CsvSource({
+        "3, 3",
+        "-1, 5",
+        "2, 12"
+    })
+    void testValidateTripRejectsSameOrInvalidFloors(int fromFloor, int toFloor) {
+        assertThrows(InvalidFloorException.class, () -> service.assignElevator(fromFloor, toFloor));
     }
 }

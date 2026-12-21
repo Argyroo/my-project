@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 public class ElevatorServer {
     private final int port;
     private final ElevatorActions elevator;
+    private HttpServer server; // <-- 1. Make this a class field
 
     public ElevatorServer(int port, ElevatorActions elevator) {
         this.port = port;
@@ -21,7 +22,7 @@ public class ElevatorServer {
     }
 
     public void start() throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        this.server = HttpServer.create(new InetSocketAddress(port), 0); // <-- 2. Assign to the field
         
         // Ορισμός του endpoint /elevator
         server.createContext("/elevator", new HttpHandler() {
@@ -30,11 +31,10 @@ public class ElevatorServer {
                 String method = exchange.getRequestMethod();
 
                 if ("GET".equals(method)) {
-                    // Επιστροφή της κατάστασης του ασανσέρ σε μορφή JSON
                     String response = String.format(
-                    "{\"floor\": %d, \"moving\": %b}",
-                    elevator.getCurrentfloor(),
-                    elevator.getStatus() == ElevatorActions.Status.MOVING
+                        "{\"floor\": %d, \"moving\": %b}",
+                        elevator.getCurrentfloor(),
+                        elevator.getStatus() == ElevatorActions.Status.MOVING
                     );
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(200, response.getBytes(StandardCharsets.UTF_8).length);
@@ -43,7 +43,6 @@ public class ElevatorServer {
                     os.close();
                     
                 } else if ("POST".equals(method)) {
-                    // Ανάγνωση της εντολής/προορισμού από το σώμα του αιτήματος (body)
                     InputStreamReader isr = new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8);
                     BufferedReader reader = new BufferedReader(isr);
                     StringBuilder body = new StringBuilder();
@@ -52,7 +51,6 @@ public class ElevatorServer {
                         body.append(line);
                     }
                     
-                    // Εξαγωγή του ορόφου προορισμού (προσαρμόστε ανάλογα με το πώς στέλνει τα δεδομένα ο controller)
                     int targetFloor = Integer.parseInt(body.toString().replaceAll("[^0-9]", ""));
                     elevator.moveToFloor(targetFloor);
 
@@ -64,7 +62,6 @@ public class ElevatorServer {
                     os.close();
                     
                 } else {
-                    // Αν είναι άλλη μέθοδος, επιστρέφουμε 405 (Method Not Allowed)
                     exchange.sendResponseHeaders(405, -1);
                 }
             }
@@ -73,5 +70,13 @@ public class ElevatorServer {
         server.setExecutor(null); 
         server.start();
         System.out.println("ElevatorServer started on port " + port);
+    }
+
+    // <-- 3. Add this stop() method
+    public void stop() {
+        if (server != null) {
+            server.stop(0);
+            System.out.println("ElevatorServer stopped");
+        }
     }
 }

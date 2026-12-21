@@ -6,6 +6,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Objects;
 
+import exceptions.InvalidFloorException;
+
 //Περιέχει τη λογική Destination Dispatch.
 //Υπολογίζει ποιος ανελκυστήρας είναι ο βέλτιστος για κάθε κλήση.
 public class CentralService {
@@ -22,19 +24,19 @@ public class CentralService {
        }
 
     public boolean isValidFloor(int floor) {
-        return floor >= 0 && floor < maxFloors;
+        return floor >= 0 && floor <= maxFloors;
     }
-      public void validateTrip(int pickupFloor, int destinationFloor) {
+      public void validateTrip(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         if (!isValidFloor(pickupFloor)) {
-            throw new IllegalArgumentException(
+            throw new InvalidFloorException(
                     "Invalid pickup floor: " + pickupFloor);
         }
         if (!isValidFloor(destinationFloor)) {
-            throw new IllegalArgumentException(
+            throw new InvalidFloorException(
                     "Invalid destination floor: " + destinationFloor);
         }
         if (pickupFloor == destinationFloor) {
-            throw new IllegalArgumentException(
+            throw new InvalidFloorException(
                     "Pickup and destination floors must be different.");
         }
     }
@@ -55,7 +57,7 @@ public class CentralService {
         }
         return best;
     }
-    public String assignElevator(int pickupFloor, int destinationFloor) {
+    public String assignElevator(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateTrip(pickupFloor, destinationFloor);
         ElevatorTracker.ElevatorInfo chosen = findBestElevator(pickupFloor);
         if (chosen == null) {
@@ -78,6 +80,7 @@ public class CentralService {
             httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding());
         } catch (Exception e) {
             System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId() + " στη θύρα " + elevator.getPort());
+            System.err.println(e);
         }
     }
     public ElevatorTracker getTracker() { return tracker; }
