@@ -3,8 +3,17 @@ package user;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Διαχειρίζεται την εμφάνιση των απαντήσεων του κεντρικού συστήματος στην κονσόλα
+ * του τερματικού χρήστη.
+ */
 public class DisplayHandler {
 
+    /**
+     * Εμφανίζει στην κονσόλα την απάντηση που επέστρεψε ο κεντρικός ελεγκτής.
+     *
+     * @param jsonResponse η συμβολοσειρά JSON που ελήφθη από το κεντρικό σύστημα
+     */
     public static void showResponse(String jsonResponse) {
         if (jsonResponse == null || jsonResponse.isEmpty()) {
             System.err.println("Σφάλμα: Δεν ελήφθη έγκυρη απάντηση από το σύστημα.");
@@ -35,6 +44,13 @@ public class DisplayHandler {
         }
     }
 
+    /**
+     * Εξάγει την πρώτη ομάδα καταγραφής για το δοσμένο μοτίβο κανονικής έκφρασης.
+     *
+     * @param json  το κείμενο JSON προς αναζήτηση
+     * @param regex η κανονική έκφραση προς εφαρμογή
+     * @return η εξαγόμενη τιμή ή {@code null} αν δεν βρεθεί αντιστοίχιση
+     */
     private static String extractValue(String json, String regex) {
         Matcher matcher = Pattern.compile(regex).matcher(json);
         return matcher.find() ? matcher.group(1) : null;
