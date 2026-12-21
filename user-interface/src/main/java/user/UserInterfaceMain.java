@@ -1,32 +1,110 @@
 package user;
 
-public class UserInterfaceMain {
-    /**
-     * Το σημείο εισόδου (entry point) της εφαρμογής τερματικού χρήστη (CLI UI).
-     * Διαβάζει τον όροφο εγκατάστασης από τα ορίσματα εκτέλεσης (args).
-     *
-     * @param args Τα ορίσματα γραμμής εντολών. Αναμένεται ο όροφος εγκατάστασης.
-     */
-    public static void main(String[] args) {
-        // Αρχή Fail-fast: Έλεγχος ύπαρξης ορισμάτων
-        if (args.length < 1) {
-            System.err.println("Σφάλμα: Δεν δόθηκε όροφος εγκατάστασης.");
-            System.out.println("Χρήση: java user.UserInterfaceMain <όροφος_εγκατάστασης>");
-            System.exit(1);
-        }
+import java.io.IOException;
 
-        int installationFloor;
-        try {
-            installationFloor = Integer.parseInt(args[0]);
-        } catch (NumberFormatException e) {
-            System.err.println("Σφάλμα: Ο όροφος εγκατάστασης πρέπει να είναι έγκυρος ακέραιος αριθμός.");
+/**
+ * Κύρια κλάση εκκίνησης της διεπαφής χρήστη.
+ * Ελέγχει τις παραμέτρους γραμμής εντολών και
+ * επαληθεύει τον όροφο εγκατάστασης σύμφωνα με
+ * τη διαμόρφωση του κεντρικού συστήματος.
+ */
+public class UserInterfaceMain {
+
+    public static void main(String[] args) {
+
+        // Έλεγχος πλήθους ορισμάτων.
+        if (args.length != 1) {
+            System.err.println(
+                    "Σφάλμα: Απαιτείται ένας όροφος εγκατάστασης.");
+
+            System.err.println(
+                    "Χρήση: java user.UserInterfaceMain "
+                    + "<όροφος_εγκατάστασης>");
+
             System.exit(1);
             return;
         }
 
-        System.out.println("ΤΕΡΜΑΤΙΚΟ ΧΡΗΣΤΗ - ΟΡΟΦΟΣ: " + installationFloor);
+        int installationFloor;
 
-        // Κλήση του InputHandler για την ασφαλή λήψη του ορόφου προορισμού
-        InputHandler.startListening(installationFloor);
+        // Έλεγχος εγκυρότητας ακέραιου αριθμού.
+        try {
+            installationFloor = Integer.parseInt(args[0]);
+
+        } catch (NumberFormatException e) {
+
+            System.err.println(
+                    "Σφάλμα: Ο όροφος εγκατάστασης "
+                    + "πρέπει να είναι έγκυρος ακέραιος αριθμός.");
+
+            System.exit(1);
+            return;
+        }
+
+        // Έλεγχος αρνητικού ορόφου.
+        if (installationFloor < 0) {
+
+            System.err.println(
+                    "Σφάλμα: Ο όροφος εγκατάστασης "
+                    + "δεν μπορεί να είναι αρνητικός.");
+
+            System.exit(1);
+            return;
+        }
+
+        CentralClient client = new CentralClient();
+
+        final int totalFloors;
+
+        // Ανάκτηση της διαμόρφωσης του κτιρίου.
+        try {
+            totalFloors = client.getTotalFloors();
+
+        } catch (IOException e) {
+
+            System.err.println(
+                    "Σφάλμα: Αδυναμία ανάκτησης της διαμόρφωσης "
+                    + "από το κεντρικό σύστημα.");
+
+            System.err.println(e.getMessage());
+
+            System.exit(1);
+            return;
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            System.err.println(
+                    "Η επικοινωνία με το κεντρικό σύστημα διακόπηκε.");
+
+            System.exit(1);
+            return;
+        }
+
+        // Έλεγχος αν ο όροφος υπάρχει στο κτίριο.
+        if (installationFloor >= totalFloors) {
+
+            System.err.println(
+                    "Σφάλμα: Ο όροφος εγκατάστασης πρέπει "
+                    + "να είναι μεταξύ 0 και "
+                    + (totalFloors - 1) + ".");
+
+            System.exit(1);
+            return;
+        }
+
+        // Επιτυχής εκκίνηση του τερματικού.
+        System.out.println(
+                "ΤΕΡΜΑΤΙΚΟ ΧΡΗΣΤΗ - ΟΡΟΦΟΣ: "
+                + installationFloor);
+
+        System.out.println(
+                "Συνολικός αριθμός ορόφων: "
+                + totalFloors);
+
+        // Εκκίνηση της διεπαφής χρήστη.
+        InputHandler.startListening(
+                installationFloor, totalFloors);
     }
 }
