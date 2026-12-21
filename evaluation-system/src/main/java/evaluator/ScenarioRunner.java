@@ -1,7 +1,10 @@
 package evaluator;
 
+import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.util.Objects;
 import java.util.Random;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -13,9 +16,14 @@ public class ScenarioRunner {
 
     private static final Logger logger = Logger.getLogger(ScenarioRunner.class.getName());
 
+    private static final Pattern ASSIGNED_ELEVATOR_PATTERN =
+            Pattern.compile("\"assignedElevator\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern ESTIMATED_WAIT_PATTERN =
+            Pattern.compile("\"estimatedArrivalSeconds\"\\s*:\\s*(-?\\d+)");
+
     private final EvaluatorClient client;
     private final MetricsCollector metrics;
-    private final Random random = new Random();
+    private final Random random;
 
     /**
      * Creates a scenario runner.
@@ -24,8 +32,20 @@ public class ScenarioRunner {
      * @param metrics metrics collector
      */
     public ScenarioRunner(EvaluatorClient client, MetricsCollector metrics) {
-        this.client = client;
-        this.metrics = metrics;
+        this(client, metrics, new Random());
+    }
+
+    /**
+     * Creates a scenario runner with an explicit Random instance (useful for deterministic tests).
+     *
+     * @param client  evaluator client
+     * @param metrics metrics collector
+     * @param random  random generator
+     */
+    public ScenarioRunner(EvaluatorClient client, MetricsCollector metrics, Random random) {
+        this.client = Objects.requireNonNull(client, "client must not be null");
+        this.metrics = Objects.requireNonNull(metrics, "metrics must not be null");
+        this.random = Objects.requireNonNull(random, "random must not be null");
     }
 
     /**
@@ -37,7 +57,6 @@ public class ScenarioRunner {
      * @param delayMs      delay between requests in milliseconds
      */
     public void runScenario(String scenarioType, int numRequests, int maxFloors, int delayMs) {
-
         if (maxFloors < 2) {
             throw new IllegalArgumentException("maxFloors must be at least 2");
         }
@@ -51,15 +70,14 @@ public class ScenarioRunner {
         System.out.println("Starting scenario: " + scenarioType + " (" + numRequests + " requests)...");
 
         for (int i = 1; i <= numRequests; i++) {
-            int sourceFloor = 0;
-            int destFloor = 1;
+            int sourceFloor;
+            int destFloor;
 
             if ("MORNING_RUSH".equalsIgnoreCase(scenarioType)) {
-                // All passengers start from the ground floor.
                 sourceFloor = 0;
                 destFloor = 1 + random.nextInt(maxFloors - 1);
             } else {
-                /// Random source and destination floors.
+                // Random source and destination floors.
                 sourceFloor = random.nextInt(maxFloors);
                 do {
                     destFloor = random.nextInt(maxFloors);
@@ -68,78 +86,66 @@ public class ScenarioRunner {
 
             executeSingleRequest(i, sourceFloor, destFloor);
 
-            try {
-                Thread.sleep(delayMs);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
+            if (delayMs > 0 && i < numRequests) {
+                try {
+                    Thread.sleep(delayMs);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
         }
 
         metrics.printReport(scenarioType);
     }
 
-    /**
-     * Executes a single dispatch request.
-     *
-     * @param requestId request identifier
-     * @param source    source floor
-     * @param dest      destination floor
-     */
     private void executeSingleRequest(int requestId, int source, int dest) {
         long startTime = System.currentTimeMillis();
         try {
-            logger.info("Dispatch request: " + source + " -> " + dest);
+            logger.fine(() -> "Dispatch request: " + source + " -> " + dest);
             HttpResponse<String> response = client.sendDispatchRequest(source, dest);
-            logger.info("HTTP Status: " + response.statusCode());
             long elapsedMs = System.currentTimeMillis() - startTime;
 
-            if (response.statusCode() == 200) {
-                String body = response.body();
-                String elevator = extractString(body, "assignedElevator");
-                int waitSec = extractInt(body, "estimatedArrivalSeconds");
+            int status = response.statusCode();
+            String body = response.body() != null ? response.body() : "";
+
+            if (status == 200) {
+                String elevator = extractValue(ASSIGNED_ELEVATOR_PATTERN, body, "?");
+                int waitSec = extractInt(ESTIMATED_WAIT_PATTERN, body, 0);
 
                 System.out.printf("[Request #%d] Floor %d -> %d | Elevator: %s (Wait: %ds)%n",
                         requestId, source, dest, elevator, waitSec);
-
                 metrics.recordSuccess(elapsedMs, waitSec);
             } else {
-                System.err.printf("[Request #%d] HTTP Error %d: %s%n",
-                        requestId, response.statusCode(), response.body());
+                System.err.printf("[Request #%d] HTTP Error %d: %s%n", requestId, status, body);
                 metrics.recordFailure();
             }
-        } catch (Exception e) {
-
-            logger.severe("Connection error: " + e.getMessage());
-
-            System.err.printf("[Request #%d] Connection error: %s%n", requestId, e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            logger.log(Level.WARNING, "Request interrupted", e);
+            metrics.recordFailure();
+        } catch (IOException | IllegalArgumentException e) {
+            String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            logger.log(Level.SEVERE, "Request failed: " + message, e);
+            System.err.printf("[Request #%d] Request error: %s%n", requestId, message);
             metrics.recordFailure();
         }
     }
 
-    /**
-     * Extracts a string value from a JSON response.
-     *
-     * @param json json text
-     * @param key  json key
-     * @return extracted value or "?"
-     */
-    private String extractString(String json, String key) {
-        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*\"([^\"]+)\"");
-        Matcher m = p.matcher(json);
-        return m.find() ? m.group(1) : "?";
+    private static String extractValue(Pattern pattern, String json, String fallback) {
+        Matcher matcher = pattern.matcher(json);
+        return matcher.find() ? matcher.group(1) : fallback;
     }
 
-    /**
-     * Extracts an integer value from a JSON response.
-     *
-     * @param json json text
-     * @param key  json key
-     * @return extracted integer or 0
-     */
-    private int extractInt(String json, String key) {
-        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)");
-        Matcher m = p.matcher(json);
-        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    private static int extractInt(Pattern pattern, String json, int fallback) {
+        Matcher matcher = pattern.matcher(json);
+        if (!matcher.find()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(matcher.group(1));
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
     }
 }
