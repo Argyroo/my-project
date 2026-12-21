@@ -1,24 +1,25 @@
-
 package gui;
 
-import javax.swing.JFrame;
-import javax.swing.JComboBox;
-import javax.swing.JTextArea;
-import javax.swing.JPanel;
-import javax.swing.JLabel;
-import javax.swing.JScrollPane;
-import javax.swing.SwingWorker;
-
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.Insets;
-import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.ActionListener;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.concurrent.ExecutionException;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 
 /**
  * Γραφικό τερματικό για την επιλογή ορόφου
@@ -59,6 +60,9 @@ public class ElevatorFrame extends JFrame {
     /** Πελάτης HTTP για επικοινωνία με τον Κεντρικό Ελεγκτή. */
     private final ElevatorClient client;
 
+    /** Προαιρετική ενέργεια καθαρισμού κατά το κλείσιμο του παραθύρου. */
+    private final Runnable onCloseAction;
+
     /** Μενού επιλογής τρέχοντος ορόφου. */
     private final JComboBox<Integer> currentFloorBox;
 
@@ -77,8 +81,23 @@ public class ElevatorFrame extends JFrame {
      */
     public ElevatorFrame(final ElevatorClient elevatorClient,
             final int minFloor, final int maxFloor) {
+        this(elevatorClient, minFloor, maxFloor, null);
+    }
+
+    /**
+     * Δημιουργεί το γραφικό τερματικό του ανελκυστήρα με callback κλεισίματος.
+     *
+     * @param elevatorClient ο πελάτης HTTP
+     * @param minFloor ο ελάχιστος όροφος
+     * @param maxFloor ο μέγιστος όροφος
+     * @param closeAction προαιρετική ενέργεια κατά το κλείσιμο του παραθύρου
+     */
+    public ElevatorFrame(final ElevatorClient elevatorClient,
+            final int minFloor, final int maxFloor,
+            final Runnable closeAction) {
 
         this.client = elevatorClient;
+        this.onCloseAction = closeAction;
 
         currentFloorBox = new JComboBox<>();
         currentFloorBox.setPreferredSize(
@@ -102,8 +121,17 @@ public class ElevatorFrame extends JFrame {
         setTitle("Smart Elevators - Γραφικό Τερματικό");
         setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         setLayout(new BorderLayout(COMPONENT_GAP, COMPONENT_GAP));
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(final WindowEvent e) {
+                if (onCloseAction != null) {
+                    onCloseAction.run();
+                }
+            }
+        });
 
         // Current floor selection panel
         JPanel topPanel = new JPanel(new FlowLayout());
@@ -168,6 +196,18 @@ public class ElevatorFrame extends JFrame {
     }
 
     /**
+     * Ενημερώνει το μήνυμα οθόνης από εξωτερική πηγή με ασφάλεια στο EDT.
+     *
+     * @param message το μήνυμα προς εμφάνιση
+     */
+    public void updateDisplayMessage(final String message) {
+        final String safeMessage = (message == null || message.isBlank())
+                ? "Άγνωστη απάντηση"
+                : message.trim();
+        SwingUtilities.invokeLater(() -> displayArea.setText(safeMessage));
+    }
+
+    /**
      * Αποστέλλει ασύγχρονα αίτημα ανάθεσης ανελκυστήρα.
      *
      * @param sourceFloor ο όροφος εκκίνησης
@@ -184,9 +224,7 @@ public class ElevatorFrame extends JFrame {
 
             @Override
             protected String doInBackground() throws Exception {
-                String response = client.requestElevator(
-                        sourceFloor, destinationFloor);
-                return response;
+                return client.requestElevator(sourceFloor, destinationFloor);
             }
 
             @Override
