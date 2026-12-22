@@ -74,7 +74,7 @@ public class CentralClient {
         try {
             String payload = buildPayload(installationFloor, destinationFloor);
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/requests"))
+                    .uri(URI.create(baseUrl + "/api/v1/dispatch"))
                     .timeout(Duration.ofSeconds(5))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(payload))
