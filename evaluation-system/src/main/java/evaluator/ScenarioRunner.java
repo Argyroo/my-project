@@ -19,7 +19,7 @@ public class ScenarioRunner {
     private static final Pattern ASSIGNED_ELEVATOR_PATTERN =
             Pattern.compile("\"assignedElevator\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern ESTIMATED_WAIT_PATTERN =
-            Pattern.compile("\"estimatedArrivalSeconds\"\\s*:\\s*(-?\\d+)");
+            Pattern.compile("\"estimatedWaitSeconds\"\\s*:\\s*(-?\\d+)");
 
     private final EvaluatorClient client;
     private final MetricsCollector metrics;
