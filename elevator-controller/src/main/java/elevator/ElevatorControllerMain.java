@@ -14,17 +14,70 @@ public class ElevatorControllerMain {
     private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
     private static final String CENTRAL_BASE_URL = "http://localhost:8080/api/v1/elevators/";
 
+    /**
+     * Ανακτά το συνολικό πλήθος ορόφων του κτιρίου
+     * από το Κεντρικό Σύστημα Ελέγχου μέσω REST API.
+     *
+     * @return το συνολικό πλήθος ορόφων
+     * @throws IOException          σε περίπτωση αποτυχίας επικοινωνίας
+     * @throws InterruptedException σε περίπτωση διακοπής
+     */
+    private static int getTotalFloors()
+            throws IOException, InterruptedException {
+
+        // Δημιουργία της διεύθυνσης του endpoint διαμόρφωσης.
+        URI config = URI.create(CENTRAL_BASE_URL)
+                .resolve("/api/v1/system/config");
+
+        // Δημιουργία HTTP GET αιτήματος.
+        HttpRequest request = HttpRequest.newBuilder(config)
+                .timeout(java.time.Duration.ofSeconds(5))
+                .GET()
+                .build();
+
+        // Αποστολή αιτήματος στο κεντρικό σύστημα.
+        HttpResponse<String> response = HTTP_CLIENT.send(
+                request,
+                HttpResponse.BodyHandlers.ofString());
+
+        // Έλεγχος επιτυχούς επικοινωνίας.
+        if (response.statusCode() != 200) {
+            throw new IOException(
+                    "Configuration HTTP " + response.statusCode());
+        }
+
+        // Εξαγωγή του totalFloors από την απάντηση JSON.
+        var match = java.util.regex.Pattern.compile(
+                "\"totalFloors\"\\s*:\\s*([1-9][0-9]{0,2})\\s*(?=[,}])")
+                .matcher(response.body());
+
+        if (!match.find()) {
+            throw new IOException(
+                    "Invalid or missing totalFloors");
+        }
+
+        int count = Integer.parseInt(match.group(1));
+
+        // Έλεγχος σύμφωνα με τις απαιτήσεις της εργασίας.
+        if (count < 3 || count > 200) {
+            throw new IOException(
+                    "Expected 3 to 200 floors, received " + count);
+        }
+
+        return count;
+    }
+
     public static void main(String[] args) {
-        // Ελεγχος αν δοθηκε elevator ID
+        // Έλεγχος αν δόθηκε elevator ID
         if (args.length == 0) {
             System.out.println("Please provide elevator ID");
             return;
         }
 
-        // ληψη αναγνωριστικού από τη γραμμή εντολων
+        // Λήψη αναγνωριστικού από τη γραμμή εντολων
         String elevatorID = args[0].toUpperCase(Locale.ROOT);
 
-        // ελεγχος εγκυρότητας αναγνωριστικού
+        // Έλεγχος εγκυρότητας αναγνωριστικού
         if (!elevatorID.matches("[A-Ta-t]")) {
             System.out.println("Invalid elevator ID");
             return;
@@ -34,16 +87,46 @@ public class ElevatorControllerMain {
         int defaultPort = 8081 + (elevatorID.charAt(0) - 'A');
         int port = (args.length > 1) ? Integer.parseInt(args[1]) : defaultPort;
 
-        // Δημιουργία αντκειμένου ανελκυστήρα
-        ElevatorActions elevator = new ElevatorActions(elevatorID, 0, 0, 200);
+        // Ανάκτηση της διαμόρφωσης του κτιρίου από το Κεντρικό Σύστημα Ελέγχου.
+        final int totalFloors;
 
-        // εμφάνιση αρχικής κατάστασης ανελκυστήρα
+        try {
+            totalFloors = getTotalFloors();
+
+        } catch (IOException e) {
+            System.err.println(
+                "Cannot load building configuration: " + e);
+
+            return;
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
+
+            System.err.println("Configuration request interrupted");
+
+            return;
+        }
+
+        // Ο τελευταίος όροφος είναι το πλήθος
+        // των ορόφων μείον ένα.
+        int lastFloor = totalFloors - 1;
+
+        // Δημιουργία αντκειμένου ανελκυστήρα με δθναμικη διαμόρφωση χώρων
+        ElevatorActions elevator = new ElevatorActions(elevatorID, 0, 0, lastFloor);
+
+        // Εμφάνιση της διαμόρφωσης.
+        System.out.println(
+                "Elevator " + elevatorID
+                        + " | floors 0-" + lastFloor);
+
+        // Εμφάνιση αρχικής κατάστασης ανελκυστήρα
         elevator.displayStatus();
 
         // Δημιουργια αντικειμένου elevator server
         ElevatorServer server = new ElevatorServer(port, elevator);
 
-        // εκκινηση server
+        // Εκκίνηση server
         try {
             server.start();
         } catch (IOException e) {
