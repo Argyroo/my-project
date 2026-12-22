@@ -1,5 +1,6 @@
 package user;
 
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -12,7 +13,20 @@ public class InputHandler {
     private final Scanner scanner;
 
     public InputHandler() {
-        this.scanner = new Scanner(System.in);
+        this(new Scanner(System.in));
+    }
+
+    /**
+     * Constructor για dependency injection (π.χ. σε unit tests).
+     *
+     * @param scanner ο Scanner από τον οποίο διαβάζεται η είσοδος
+     * @throws IllegalArgumentException αν ο scanner είναι null
+     */
+    public InputHandler(Scanner scanner) {
+        if (scanner == null) {
+            throw new IllegalArgumentException("Ο Scanner δεν μπορεί να είναι null.");
+        }
+        this.scanner = scanner;
     }
 
     /**
@@ -20,23 +34,50 @@ public class InputHandler {
      * και αποστέλλει έγκυρα αιτήματα στο κεντρικό σύστημα.
      *
      * @param installationFloor ο όροφος εγκατάστασης του τερματικού
-     * @param totalFloors το συνολικό πλήθος ορόφων του κτιρίου
+     * @param totalFloors       το συνολικό πλήθος ορόφων του κτιρίου
      */
-    public static void startListening(
-            int installationFloor, int totalFloors) {
+    public static void startListening(int installationFloor, int totalFloors) {
+        startListening(installationFloor, totalFloors, new InputHandler(), new CentralClient());
+    }
 
-        InputHandler inputHandler = new InputHandler();
-        CentralClient client = new CentralClient();
+    /**
+     * Υπερφορτωμένη μέθοδος με dependency injection για ευκολότερο έλεγχο
+     * (testing).
+     *
+     * @param installationFloor ο όροφος εγκατάστασης του τερματικού
+     * @param totalFloors       το συνολικό πλήθος ορόφων του κτιρίου
+     * @param inputHandler      ο διαχειριστής εισόδου
+     * @param client            ο client επικοινωνίας με το κεντρικό σύστημα
+     */
+
+    public static void startListening(
+            int installationFloor,
+            int totalFloors,
+            InputHandler inputHandler,
+            CentralClient client) {
+
+        if (totalFloors <= 0) {
+            throw new IllegalArgumentException("Ο συνολικός αριθμός ορόφων πρέπει να είναι θετικός.");
+        }
+        if (installationFloor < 0 || installationFloor >= totalFloors) {
+            throw new IllegalArgumentException(
+                    "Ο όροφος εγκατάστασης πρέπει να είναι μεταξύ 0 και " + (totalFloors - 1) + ".");
+        }
+        if (inputHandler == null) {
+            throw new IllegalArgumentException("Ο InputHandler δεν μπορεί να είναι null.");
+        }
+        if (client == null) {
+            throw new IllegalArgumentException("Ο CentralClient δεν μπορεί να είναι null.");
+        }
 
         while (true) {
 
             int destinationFloor;
 
             try {
-                destinationFloor =
-                        inputHandler.getDestinationFloor(totalFloors);
+                destinationFloor = inputHandler.getDestinationFloor(totalFloors);
 
-            } catch (java.util.NoSuchElementException endOfInput) {
+            } catch (NoSuchElementException endOfInput) {
                 return;
             }
 
@@ -45,7 +86,7 @@ public class InputHandler {
 
                 System.out.println(
                         "Βρίσκεστε ήδη στον όροφο "
-                        + installationFloor + ".");
+                                + installationFloor + ".");
 
                 continue;
             }
@@ -64,22 +105,26 @@ public class InputHandler {
      *
      * @param totalFloors το συνολικό πλήθος ορόφων
      * @return έγκυρος όροφος από 0 έως totalFloors - 1
+     * @throws IllegalArgumentException αν το totalFloors δεν είναι θετικός αριθμός
+     * @throws NoSuchElementException   αν εξαντληθεί η είσοδος (EOF)
      */
     public int getDestinationFloor(int totalFloors) {
-
+        if (totalFloors <= 0) {
+            throw new IllegalArgumentException("Ο συνολικός αριθμός ορόφων πρέπει να είναι θετικός.");
+        }
         int lastFloor = totalFloors - 1;
 
         while (true) {
 
             System.out.print(
                     "Εισάγετε τον όροφο προορισμού σας (0 έως "
-                    + lastFloor + "): ");
+                            + lastFloor + "): ");
 
             // Έλεγχος ακέραιας εισόδου.
             if (!scanner.hasNextInt()) {
 
                 if (!scanner.hasNext()) {
-                    throw new java.util.NoSuchElementException();
+                    throw new NoSuchElementException();
                 }
 
                 scanner.next();
@@ -99,7 +144,7 @@ public class InputHandler {
 
             System.out.println(
                     "Σφάλμα: Επιλέξτε όροφο από 0 έως "
-                    + lastFloor + ".");
+                            + lastFloor + ".");
         }
     }
-} 
+}

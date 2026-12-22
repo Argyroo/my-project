@@ -10,6 +10,10 @@ import java.io.IOException;
  */
 public class UserInterfaceMain {
 
+    private UserInterfaceMain() {
+        // Utility / entry-point class
+    }
+
     public static void main(String[] args) {
 
         // Έλεγχος πλήθους ορισμάτων.
@@ -77,6 +81,17 @@ public class UserInterfaceMain {
 
             System.err.println(
                     "Η επικοινωνία με το κεντρικό σύστημα διακόπηκε.");
+
+            System.exit(1);
+            return;
+        }
+
+        // Έλεγχος εγκυρότητας πλήθους ορόφων.
+        if (totalFloors <= 0) {
+
+            System.err.println(
+                    "Σφάλμα: Ο συνολικός αριθμός ορόφων "
+                    + "πρέπει να είναι θετικός.");
 
             System.exit(1);
             return;
