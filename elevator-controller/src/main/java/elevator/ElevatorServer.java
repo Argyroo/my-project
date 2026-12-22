@@ -19,7 +19,7 @@ import com.sun.net.httpserver.HttpServer;
 public class ElevatorServer {
     private final int port;
     private final ElevatorActions elevator;
-    private HttpServer server; // <-- 1. Make this a class field
+    private HttpServer server;
 
     public ElevatorServer(int port, ElevatorActions elevator) {
         this.port = port;
@@ -32,10 +32,10 @@ public class ElevatorServer {
      * @throws IOException if the server socket cannot be created or bound
      */
     public void start() throws IOException {
-        this.server = HttpServer.create(new InetSocketAddress(port), 0); // <-- 2. Assign to the field
+        this.server = HttpServer.create(new InetSocketAddress(port), 0);
         String basePath = "/api/v1/elevators/" + elevator.getId();
 
-        // 1. POST /api/v1/elevators/{id}/destinations (Εντολή από CentralService)
+        // 1. POST /api/v1/elevators/{id}/destinations
         server.createContext(basePath + "/destinations", exchange -> {
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(405, -1);
@@ -44,6 +44,59 @@ public class ElevatorServer {
             }
 
             String body = readBody(exchange);
+
+            // Ανάκτηση των στοιχείων πλήρους διαδρομής.
+            Integer pickupFloor =
+                    extractJsonInt(body, "pickupFloor");
+
+            Integer destinationFloor =
+                    extractJsonInt(body, "destinationFloor");
+
+            // Έλεγχος αν το αίτημα αφορά πλήρη διαδρομή.
+            if (pickupFloor != null || destinationFloor != null) {
+
+                // Απαιτούνται και οι δύο όροφοι.
+                // Δεν επιτρέπεται ταυτόχρονα μεμονωμένη στάση.
+                if (pickupFloor == null
+                        || destinationFloor == null
+                        || extractJsonInt(body, "stopFloor") != null) {
+
+                    sendJson(exchange, 400,
+                            "{\"error\":\"Expected pickupFloor "
+                            + "and destinationFloor only\"}");
+
+                    return;
+                }
+
+                try {
+
+                    // Προσθήκη παραλαβής και προορισμού
+                    // με τη σωστή σειρά.
+                    elevator.addTrip(pickupFloor, destinationFloor);
+
+                    System.out.println(
+                            "[Elevator " + elevator.getId()
+                            + "] Queued trip: "
+                            + pickupFloor
+                            + " -> "
+                            + destinationFloor);
+
+                } catch (IllegalArgumentException e) {
+
+                    sendJson(exchange, 400,
+                            "{\"error\":\"Invalid trip\"}");
+
+                    return;
+                }
+
+                // Επιτυχής καταχώριση της διαδρομής.
+                sendJson(exchange, 200,
+                        "{\"status\":\"queued\"}");
+
+                return;
+            }
+
+            // Διατήρηση συμβατότητας με μεμονωμένες στάσεις.
             Integer stopFloor = extractJsonInt(body, "stopFloor");
 
             if (stopFloor == null) {
@@ -53,20 +106,24 @@ public class ElevatorServer {
 
             try {
                 elevator.moveToFloor(stopFloor);
-                System.out.println("[Elevator " + elevator.getId() + "] Queued stop at floor: " + stopFloor);
-                sendJson(exchange, 200, "{\"status\": \"queued\", \"stopFloor\": " + stopFloor + "}");
+                System.out.println("[Elevator " + elevator.getId()
+                        + "] Queued stop at floor: " + stopFloor);
+                sendJson(exchange, 200,
+                        "{\"status\": \"queued\", \"stopFloor\": " + stopFloor + "}");
             } catch (IllegalArgumentException e) {
-                sendJson(exchange, 400, "{\"error\": \"" + e.getMessage() + "\"}");
+                sendJson(exchange, 400,
+                        "{\"error\": \"" + e.getMessage() + "\"}");
             }
         });
 
-        // 2. GET /api/v1/elevators/{id}/status (Έλεγχος κατάστασης από EvaluatorClient)
+        // 2. GET /api/v1/elevators/{id}/status
         server.createContext(basePath + "/status", exchange -> {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(405, -1);
                 exchange.close();
                 return;
             }
+
             String json = String.format(
                     "{\"id\": \"%s\", \"currentFloor\": %d, \"direction\": \"%s\", \"status\": \"%s\", \"doors\": \"%s\"}",
                     elevator.getId(),
@@ -74,12 +131,15 @@ public class ElevatorServer {
                     elevator.getDirection().name(),
                     elevator.getStatus().name(),
                     elevator.getDoorState());
+
             sendJson(exchange, 200, json);
         });
 
         server.setExecutor(null);
         server.start();
-        System.out.println("ElevatorServer [" + elevator.getId() + "] started on port " + port);
+
+        System.out.println("ElevatorServer [" + elevator.getId()
+                + "] started on port " + port);
     }
 
     public void stop() {
@@ -91,28 +151,45 @@ public class ElevatorServer {
 
     private String readBody(HttpExchange exchange) throws IOException {
         StringBuilder body = new StringBuilder();
+
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+                new InputStreamReader(exchange.getRequestBody(),
+                        StandardCharsets.UTF_8))) {
+
             String line;
+
             while ((line = reader.readLine()) != null) {
                 body.append(line);
             }
         }
+
         return body.toString();
     }
 
-    private void sendJson(HttpExchange exchange, int statusCode, String responseJson) throws IOException {
+    private void sendJson(HttpExchange exchange,
+                          int statusCode,
+                          String responseJson) throws IOException {
+
         byte[] bytes = responseJson.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+
+        exchange.getResponseHeaders().set(
+                "Content-Type", "application/json; charset=UTF-8");
+
         exchange.sendResponseHeaders(statusCode, bytes.length);
+
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }
     }
 
     private Integer extractJsonInt(String json, String key) {
-        Pattern pattern = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
+        Pattern pattern = Pattern.compile(
+                "\"" + Pattern.quote(key) + "\"\\s*:\\s*(-?\\d+)");
+
         Matcher matcher = pattern.matcher(json);
-        return matcher.find() ? Integer.parseInt(matcher.group(1)) : null;
+
+        return matcher.find()
+                ? Integer.parseInt(matcher.group(1))
+                : null;
     }
-}
+} 
