@@ -71,4 +71,36 @@ public class ElevatorServerTest {
 
         assertEquals(405, response.statusCode());
     }
+    /**
+ * Ελέγχει ότι η παραλαβή καταχωρίζεται πριν
+ * από τον προορισμό του επιβάτη.
+ */
+@Test
+public void queuesPickupBeforeDropoff() throws Exception {
+
+    // Δημιουργία αιτήματος πλήρους διαδρομής.
+    String jsonPayload =
+            "{\"pickupFloor\":8,\"destinationFloor\":2}";
+
+    HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(
+                    "http://localhost:" + testPort
+                    + "/api/v1/elevators/A/destinations"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+            .build();
+
+    // Αποστολή αιτήματος.
+    HttpResponse<String> response = client.send(
+            request,
+            HttpResponse.BodyHandlers.ofString());
+
+    // Έλεγχος επιτυχούς απόκρισης.
+    assertEquals(200, response.statusCode());
+
+    // Έλεγχος σωστής σειράς στάσεων.
+    assertEquals(
+            java.util.List.of(8, 2),
+            elevator.getActiveRoute());
+}
 }
