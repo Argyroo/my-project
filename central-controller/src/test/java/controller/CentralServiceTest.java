@@ -20,7 +20,27 @@ class CentralServiceTest {
     @BeforeEach
     void setUp() {
         tracker = new ElevatorTracker(3, 10);
-        service = new CentralService(tracker, 10);
+        service = acceptingExcept(java.util.Set.of());
+    }
+
+    private CentralService acceptingExcept(java.util.Set<String> offline) {
+        return new CentralService(tracker, 10) {
+            @Override
+            boolean notifyElevatorTrip(ElevatorTracker.ElevatorInfo e, int from, int to) {
+                return !offline.contains(e.getId());
+            }
+        };
+    }
+
+    @Test
+    void retriesRefusedConnection() throws InvalidFloorException {
+        assertEquals("B", acceptingExcept(java.util.Set.of("A")).assignElevator(0, 8));
+    }
+
+    @Test
+    void failsWhenAllRefuse() {
+        var offline = acceptingExcept(java.util.Set.of("A", "B", "C"));
+        assertThrows(CentralService.NoElevator.class, () -> offline.assignElevator(0, 8));
     }
 
     @Test

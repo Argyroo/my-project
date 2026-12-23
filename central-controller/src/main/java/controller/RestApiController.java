@@ -92,6 +92,10 @@ public class RestApiController {
                     sendResponse(exchange, 200, jsonResponse);
                 } catch (InvalidFloorException ex) {
                     sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");
+                } catch (CentralService.NoElevator ex) {
+                    sendResponse(exchange, 503, "{\"error\":\"No elevator available\"}");
+                } catch (CentralService.UnknownDelivery ex) {
+                    sendResponse(exchange, 502, "{\"error\":\"Trip acceptance unconfirmed\"}");
                 } catch (Exception ex) {
                     System.err.println("[Central] Unexpected dispatch error: " + ex.getMessage());
                     sendResponse(exchange, 500, "{\"error\": \"Internal server error\"}");
