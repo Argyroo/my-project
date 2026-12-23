@@ -40,8 +40,8 @@ public class CentralClientDisplayTest {
     @Test
     public void testDisplayHandler_ValidResponse() {
         String response =
-                "{\"assignedElevator\":\"A\","
-                + "\"estimatedWaitingTime\":10}";
+        "{\"assignedElevator\":\"A\","
+        + "\"estimatedWaitSeconds\":10}";
 
         String output = captureStandardOutput(
                 () -> DisplayHandler.showResponse(response));
