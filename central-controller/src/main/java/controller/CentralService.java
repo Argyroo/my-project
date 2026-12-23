@@ -138,12 +138,10 @@ public class CentralService {
         if (chosen == null) {
             throw new IllegalStateException("No elevator with a valid recorded position was found.");
         }
-        // Αν δεν είναι ήδη στον όροφο κλήσης, πηγαίνει πρώτα εκεί για παραλαβή
-        if (chosen.getCurrentFloor() != pickupFloor) {
-            notifyElevatorStop(chosen, pickupFloor);
-        }
-        // Μετά προσθέτει και τον τελικό προορισμό
-        notifyElevatorStop(chosen, destinationFloor);
+        // Αποστολή ολόκληρης της διαδρομής με ένα HTTP αίτημα,
+        // ώστε να εξασφαλίζεται η σωστή σειρά παραλαβής
+        // και αποβίβασης του επιβάτη.
+        notifyElevatorTrip(chosen, pickupFloor, destinationFloor);
         System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: "
                 + chosen.getId());
         return chosen.getId();
