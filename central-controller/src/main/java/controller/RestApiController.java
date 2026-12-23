@@ -87,7 +87,7 @@ public class RestApiController {
                 try {
                     String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
                     String jsonResponse = String.format(
-                            "{\"assignedElevator\": \"%s\", \"estimatedArrivalSeconds\": 10}",
+                            "{\"assignedElevator\": \"%s\", \"estimatedWaitSeconds\": 10}",
                             escapeJson(assignedElevatorId));
                     sendResponse(exchange, 200, jsonResponse);
                 } catch (InvalidFloorException ex) {
