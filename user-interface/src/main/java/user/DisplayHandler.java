@@ -33,7 +33,8 @@ public class DisplayHandler {
 
         // Εξαγωγή του ID του ανελκυστήρα (π.χ. "A") και του χρόνου αναμονής
         String elevator = extractValue(jsonResponse, "\"assignedElevator\"\\s*:\\s*\"([^\"]+)\"");
-        String waitTime = extractValue(jsonResponse, "\"estimatedWaitingTime\"\\s*:\\s*(\\d+)");
+        String waitTime = extractValue(jsonResponse,
+        "\"estimatedWaitSeconds\"\\s*:\\s*(\\d+)");
 
         if (elevator != null) {
             System.out.print("-> Παρακαλώ κατευθυνθείτε στον ανελκυστήρα: [" + elevator + "]");
