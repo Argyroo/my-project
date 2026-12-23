@@ -147,18 +147,37 @@ public class CentralService {
         return chosen.getId();
     }
 
-    /**
-     * Αποστέλλει ασύγχρονα στάση στον ανελκυστήρα μέσω HTTP POST.
+/**
+     * Αποστέλλει στον επιλεγμένο ανελκυστήρα
+     * την πλήρη διαδρομή του επιβάτη μέσω HTTP POST.
      *
-     * @param elevator τα στοιχεία του ανελκυστήρα στόχου
-     * @param stopFloor ο όροφος στάσης προς αποστολή
+     * Η παραλαβή και ο προορισμός αποστέλλονται μαζί,
+     * ώστε να διατηρείται η σωστή σειρά των στάσεων.
+     *
+     * @param elevator ο επιλεγμένος ανελκυστήρας
+     * @param pickupFloor ο όροφος παραλαβής
+     * @param destinationFloor ο όροφος προορισμού
      */
-    public void notifyElevatorStop(ElevatorTracker.ElevatorInfo elevator, int stopFloor) {
-        Objects.requireNonNull(elevator, "ElevatorInfo must not be null.");
+    private void notifyElevatorTrip(
+            ElevatorTracker.ElevatorInfo elevator,
+            int pickupFloor,
+            int destinationFloor) {
 
-        String jsonPayload = String.format("{\"stopFloor\": %d}", stopFloor);
+        Objects.requireNonNull(
+                elevator, "ElevatorInfo must not be null.");
+
+        String jsonPayload = String.format(
+                java.util.Locale.ROOT,
+                "{\"pickupFloor\":%d,\"destinationFloor\":%d}",
+                pickupFloor,
+                destinationFloor);
+
         URI uri = URI.create(
-                "http://localhost:" + elevator.getPort() + "/api/v1/elevators/" + elevator.getId() + "/destinations");
+                "http://localhost:"
+                + elevator.getPort()
+                + "/api/v1/elevators/"
+                + elevator.getId()
+                + "/destinations");
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(uri)
@@ -166,16 +185,28 @@ public class CentralService {
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                 .build();
 
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding())
+        httpClient.sendAsync(
+                request,
+                HttpResponse.BodyHandlers.discarding())
                 .thenAccept(response -> {
-                    if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                        System.err.println("Μη επιτυχής απόκριση (" + response.statusCode()
-                                + ") από τον ανελκυστήρα " + elevator.getId());
+                    if (response.statusCode() < 200
+                            || response.statusCode() >= 300) {
+                        System.err.println(
+                                "Μη επιτυχής απόκριση ("
+                                + response.statusCode()
+                                + ") από τον ανελκυστήρα "
+                                + elevator.getId());
                     }
                 })
                 .exceptionally(ex -> {
-                    System.err.println("Αδυναμία αποστολής αιτήματος στον ανελκυστήρα " + elevator.getId()
-                            + " στη θύρα " + elevator.getPort() + ": " + ex.getMessage());
+                    System.err.println(
+                            "Αδυναμία αποστολής διαδρομής "
+                            + "στον ανελκυστήρα "
+                            + elevator.getId()
+                            + " στη θύρα "
+                            + elevator.getPort()
+                            + ": "
+                            + ex.getMessage());
                     return null;
                 });
     }
