@@ -72,6 +72,9 @@ public class ElevatorFrame extends JFrame {
     /** Δηλώνει αν βρίσκεται σε εξέλιξη κάποιο αίτημα. */
     private boolean requestInProgress = false;
 
+    /** Ταχύτητα κατακόρυφης κύλισης. */
+    private static final int SCROLL_UNIT_INCREMENT = 24;
+
     /**
      * Δημιουργεί το γραφικό τερματικό του ανελκυστήρα.
      *
@@ -186,7 +189,19 @@ public class ElevatorFrame extends JFrame {
             });
         }
 
-        add(buttonPanel, BorderLayout.CENTER);
+        // Προσθήκη δυνατότητας κύλισης για κτίρια
+        // με μεγάλο αριθμό ορόφων.
+        JScrollPane floorsPane = new JScrollPane(buttonPanel);
+
+        // Ρύθμιση ταχύτητας κατακόρυφης κύλισης.
+        floorsPane.getVerticalScrollBar()
+        .setUnitIncrement(SCROLL_UNIT_INCREMENT);
+
+        // Διατήρηση του χρώματος φόντου.
+        floorsPane.getViewport().setBackground(backgroundColor);
+
+        // Τοποθέτηση του πίνακα ορόφων στο κέντρο.
+        add(floorsPane, BorderLayout.CENTER);
 
         JScrollPane scrollPane = new JScrollPane(displayArea);
         add(scrollPane, BorderLayout.SOUTH);
