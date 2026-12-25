@@ -72,7 +72,8 @@ public class ElevatorServer {
 
                     // Προσθήκη παραλαβής και προορισμού
                     // με τη σωστή σειρά.
-                    elevator.addTrip(pickupFloor, destinationFloor);
+                    int wait = elevator.queueTripAndEstimate(pickupFloor, destinationFloor);
+                    exchange.getResponseHeaders().set("X-Estimated-Wait-Seconds", Integer.toString(wait));
 
                     System.out.println(
                             "[Elevator " + elevator.getId()

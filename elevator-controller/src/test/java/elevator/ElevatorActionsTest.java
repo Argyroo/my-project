@@ -298,4 +298,17 @@ public class ElevatorActionsTest {
         assertEquals(0.0, snapshot.get("currentLoadKg"));
         assertEquals(Arrays.asList(), snapshot.get("activeRoute"));
     }
+
+    @Test
+    public void includesEarlierStopsAndDoorClosing() {
+        ElevatorActions car = new ElevatorActions("A", 0, 0, 19);
+        assertEquals(3, car.queueTripAndEstimate(3, 8));
+        assertEquals(13, car.queueTripAndEstimate(5, 0));
+    }
+
+    @Test
+    public void sameFloorNeedsOnePickupTick() {
+        ElevatorActions car = new ElevatorActions("A", 0, 0, 19);
+        assertEquals(1, car.queueTripAndEstimate(0, 8));
+    }
 }

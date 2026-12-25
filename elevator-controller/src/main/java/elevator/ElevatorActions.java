@@ -310,4 +310,17 @@ public class ElevatorActions {
                     "Floor must be between " + minfloor + " and " + maxfloor + ".");
         }
     }
+
+    /** One tick per floor, at least one tick per stop, then one tick to close doors. */
+    public synchronized int queueTripAndEstimate(int pickup, int destination) {
+        int seconds = doorsopen ? 1 : 0;
+        int position = currentfloor;
+        for (int stop : getActiveRoute()) {
+            seconds += Math.max(1, Math.abs(position - stop)) + 1;
+            position = stop;
+        }
+        seconds += Math.max(1, Math.abs(position - pickup));
+        addTrip(pickup, destination);
+        return seconds;
+    }
 }

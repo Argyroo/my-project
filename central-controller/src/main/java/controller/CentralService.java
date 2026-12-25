@@ -138,12 +138,19 @@ public class CentralService {
      * @throws InvalidFloorException αν οι όροφοι είναι ίσοι ή εκτός έγκυρων ορίων
      */
     public String assignElevator(int pickupFloor, int destinationFloor) throws InvalidFloorException {
+        return dispatch(pickupFloor, destinationFloor).id();
+    }
+
+    record Assignment(String id, int seconds) { }
+
+    Assignment dispatch(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateTrip(pickupFloor, destinationFloor);
         var tried = new java.util.HashSet<String>();
         ElevatorTracker.ElevatorInfo chosen;
         while ((chosen = findBestElevator(pickupFloor, tried)) != null) {
             tried.add(chosen.getId());
-            if (notifyElevatorTrip(chosen, pickupFloor, destinationFloor)) return chosen.getId();
+            int seconds = notifyElevatorTrip(chosen, pickupFloor, destinationFloor);
+            if (seconds >= 0) return new Assignment(chosen.getId(), seconds);
         }
         throw new NoElevator();
     }
@@ -151,8 +158,8 @@ public class CentralService {
     static final class NoElevator extends RuntimeException { }
     static final class UnknownDelivery extends RuntimeException { }
 
-    // false μόνο αν δεν πραγματοποιήθηκε σύνδεση.
-    boolean notifyElevatorTrip(ElevatorTracker.ElevatorInfo elevator, int pickupFloor, int destinationFloor) {
+    // -1 μόνο αν δεν πραγματοποιήθηκε σύνδεση.
+    int notifyElevatorTrip(ElevatorTracker.ElevatorInfo elevator, int pickupFloor, int destinationFloor) {
         Objects.requireNonNull(
                 elevator, "ElevatorInfo must not be null.");
 
@@ -179,9 +186,14 @@ public class CentralService {
         try {
             var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200 && response.body().matches(
-                    "\\s*\\{\\s*\"status\"\\s*:\\s*\"queued\"\\s*\\}\\s*")) return true;
+                    "\\s*\\{\\s*\"status\"\\s*:\\s*\"queued\"\\s*\\}\\s*")) {
+                int seconds = response.headers().firstValue("X-Estimated-Wait-Seconds")
+                        .filter(value -> value.matches("[0-9]{1,9}"))
+                        .map(Integer::parseInt).orElseThrow(UnknownDelivery::new);
+                return seconds;
+            }
         } catch (java.net.ConnectException refused) {
-            return false;
+            return -1;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         } catch (java.io.IOException ex) {

@@ -26,8 +26,8 @@ class CentralServiceTest {
     private CentralService acceptingExcept(java.util.Set<String> offline) {
         return new CentralService(tracker, 10) {
             @Override
-            boolean notifyElevatorTrip(ElevatorTracker.ElevatorInfo e, int from, int to) {
-                return !offline.contains(e.getId());
+            int notifyElevatorTrip(ElevatorTracker.ElevatorInfo e, int from, int to) {
+                return offline.contains(e.getId()) ? -1 : 7;
             }
         };
     }
@@ -117,5 +117,10 @@ class CentralServiceTest {
     void testConstructorRejectsNonPositiveMaxFloors() {
         assertThrows(IllegalArgumentException.class, () -> new CentralService(tracker, 0));
         assertThrows(IllegalArgumentException.class, () -> new CentralService(tracker, -2));
+    }
+
+    @Test
+    void forwardsAcceptedEstimate() throws InvalidFloorException {
+        assertEquals(7, service.dispatch(1, 8).seconds());
     }
 }

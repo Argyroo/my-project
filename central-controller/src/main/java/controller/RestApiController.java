@@ -85,10 +85,10 @@ public class RestApiController {
                 }
 
                 try {
-                    String assignedElevatorId = centralService.assignElevator(sourceFloor, destinationFloor);
-                    String jsonResponse = String.format(
-                            "{\"assignedElevator\": \"%s\", \"estimatedWaitSeconds\": 10}",
-                            escapeJson(assignedElevatorId));
+                    var assignment = centralService.dispatch(sourceFloor, destinationFloor);
+                    String jsonResponse = String.format(java.util.Locale.ROOT,
+                            "{\"assignedElevator\": \"%s\", \"estimatedWaitSeconds\": %d}",
+                            escapeJson(assignment.id()), assignment.seconds());
                     sendResponse(exchange, 200, jsonResponse);
                 } catch (InvalidFloorException ex) {
                     sendResponse(exchange, 400, "{\"error\": \"" + escapeJson(ex.getMessage()) + "\"}");
