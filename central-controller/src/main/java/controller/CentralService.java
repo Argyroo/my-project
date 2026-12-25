@@ -97,6 +97,10 @@ public class CentralService {
      * @return τον επιλεγμένο {@link ElevatorTracker.ElevatorInfo} ή {@code null} αν δεν υπάρχει διαθέσιμος
      */
     public ElevatorTracker.ElevatorInfo findBestElevator(int pickupFloor) {
+        return findBestElevator(pickupFloor, java.util.Set.of());
+    }
+
+    private ElevatorTracker.ElevatorInfo findBestElevator(int pickupFloor, java.util.Set<String> tried) {
         if (!isValidFloor(pickupFloor)) {
             return null;
         }
@@ -105,6 +109,7 @@ public class CentralService {
         int minDistance = Integer.MAX_VALUE;
 
         for (ElevatorTracker.ElevatorInfo elevator : tracker.getAllElevators()) {
+            if (tried.contains(elevator.getId())) continue;
             int currentFloor = elevator.getCurrentFloor();
             if (!isValidFloor(currentFloor)) {
                 continue;
@@ -133,36 +138,31 @@ public class CentralService {
      * @throws InvalidFloorException αν οι όροφοι είναι ίσοι ή εκτός έγκυρων ορίων
      */
     public String assignElevator(int pickupFloor, int destinationFloor) throws InvalidFloorException {
-        validateTrip(pickupFloor, destinationFloor);
-        ElevatorTracker.ElevatorInfo chosen = findBestElevator(pickupFloor);
-        if (chosen == null) {
-            throw new IllegalStateException("No elevator with a valid recorded position was found.");
-        }
-        // Αποστολή ολόκληρης της διαδρομής με ένα HTTP αίτημα,
-        // ώστε να εξασφαλίζεται η σωστή σειρά παραλαβής
-        // και αποβίβασης του επιβάτη.
-        notifyElevatorTrip(chosen, pickupFloor, destinationFloor);
-        System.out.println("ΑΝΑΘΕΣΗ ΚΛΗΣΗΣ (ΟΡΟΦΟΣ " + pickupFloor + " -> " + destinationFloor + ") ΣΤΟΝ ΑΝΕΛΚΥΣΤΗΡΑ: "
-                + chosen.getId());
-        return chosen.getId();
+        return dispatch(pickupFloor, destinationFloor).id();
     }
 
-/**
-     * Αποστέλλει στον επιλεγμένο ανελκυστήρα
-     * την πλήρη διαδρομή του επιβάτη μέσω HTTP POST.
-     *
-     * Η παραλαβή και ο προορισμός αποστέλλονται μαζί,
-     * ώστε να διατηρείται η σωστή σειρά των στάσεων.
-     *
-     * @param elevator ο επιλεγμένος ανελκυστήρας
-     * @param pickupFloor ο όροφος παραλαβής
-     * @param destinationFloor ο όροφος προορισμού
-     */
-    private void notifyElevatorTrip(
-            ElevatorTracker.ElevatorInfo elevator,
-            int pickupFloor,
-            int destinationFloor) {
+    record Assignment(String id, int seconds) { }
 
+    Assignment dispatch(int pickupFloor, int destinationFloor) throws InvalidFloorException {
+        validateTrip(pickupFloor, destinationFloor);
+        var quotes = tracker.getAllElevators().stream()
+                .filter(e -> "OK".equals(e.getOperationalStatus()))
+                .map(e -> quote(e, pickupFloor)).toList();
+        var candidates = quotes.stream().map(f -> f.join()).filter(q -> q.seconds() >= 0)
+                .sorted(java.util.Comparator.comparingInt(Quote::seconds)).toList();
+        for (Quote candidate : candidates) {
+            var chosen = candidate.car();
+            int seconds = notifyElevatorTrip(chosen, pickupFloor, destinationFloor);
+            if (seconds >= 0) return new Assignment(chosen.getId(), seconds);
+        }
+        throw new NoElevator();
+    }
+
+    static final class NoElevator extends RuntimeException { }
+    static final class UnknownDelivery extends RuntimeException { }
+
+    // -1 μόνο αν δεν πραγματοποιήθηκε σύνδεση.
+    int notifyElevatorTrip(ElevatorTracker.ElevatorInfo elevator, int pickupFloor, int destinationFloor) {
         Objects.requireNonNull(
                 elevator, "ElevatorInfo must not be null.");
 
@@ -182,33 +182,28 @@ public class CentralService {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(uri)
                 .header("Content-Type", "application/json")
+                .timeout(java.time.Duration.ofSeconds(2))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                 .build();
 
-        httpClient.sendAsync(
-                request,
-                HttpResponse.BodyHandlers.discarding())
-                .thenAccept(response -> {
-                    if (response.statusCode() < 200
-                            || response.statusCode() >= 300) {
-                        System.err.println(
-                                "Μη επιτυχής απόκριση ("
-                                + response.statusCode()
-                                + ") από τον ανελκυστήρα "
-                                + elevator.getId());
-                    }
-                })
-                .exceptionally(ex -> {
-                    System.err.println(
-                            "Αδυναμία αποστολής διαδρομής "
-                            + "στον ανελκυστήρα "
-                            + elevator.getId()
-                            + " στη θύρα "
-                            + elevator.getPort()
-                            + ": "
-                            + ex.getMessage());
-                    return null;
-                });
+        try {
+            var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200 && response.body().matches(
+                    "\\s*\\{\\s*\"status\"\\s*:\\s*\"queued\"\\s*\\}\\s*")) {
+                int seconds = response.headers().firstValue("X-Estimated-Wait-Seconds")
+                        .filter(value -> value.matches("[0-9]{1,9}"))
+                        .map(Integer::parseInt).orElseThrow(UnknownDelivery::new);
+                return seconds;
+            }
+        } catch (java.net.ConnectException refused) {
+            return -1;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (java.io.IOException ex) {
+            System.err.println("Dispatch failed: " + ex);
+        }
+        // Δεν επαναλαμβάνουμε την ανάθεση όταν η παραλαβή δεν είναι βέβαιη.
+        throw new UnknownDelivery();
     }
 
     /**
@@ -227,5 +222,17 @@ public class CentralService {
      */
     public int getMaxFloors() {
         return maxFloors;
+    }
+
+    record Quote(ElevatorTracker.ElevatorInfo car, int seconds) { }
+
+    java.util.concurrent.CompletableFuture<Quote> quote(ElevatorTracker.ElevatorInfo car, int floor) {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + car.getPort()
+                + "/api/v1/elevators/" + car.getId() + "/estimate?pickup=" + floor))
+                .timeout(java.time.Duration.ofSeconds(1)).GET().build();
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(r -> new Quote(car, r.statusCode() == 200 && r.body().matches("[0-9]{1,9}")
+                        ? Integer.parseInt(r.body()) : -1))
+                .exceptionally(ex -> new Quote(car, -1));
     }
 }
