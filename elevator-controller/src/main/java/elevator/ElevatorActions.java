@@ -313,6 +313,13 @@ public class ElevatorActions {
 
     /** One tick per floor, at least one tick per stop, then one tick to close doors. */
     public synchronized int queueTripAndEstimate(int pickup, int destination) {
+        int wait = estimatePickup(pickup);
+        addTrip(pickup, destination);
+        return wait;
+    }
+
+    public synchronized int estimatePickup(int pickup) {
+        validateFloor(pickup);
         int seconds = doorsopen ? 1 : 0;
         int position = currentfloor;
         for (int stop : getActiveRoute()) {
@@ -320,7 +327,6 @@ public class ElevatorActions {
             position = stop;
         }
         seconds += Math.max(1, Math.abs(position - pickup));
-        addTrip(pickup, destination);
         return seconds;
     }
 }

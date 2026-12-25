@@ -26,6 +26,11 @@ class CentralServiceTest {
     private CentralService acceptingExcept(java.util.Set<String> offline) {
         return new CentralService(tracker, 10) {
             @Override
+            java.util.concurrent.CompletableFuture<Quote> quote(ElevatorTracker.ElevatorInfo e, int floor) {
+                return java.util.concurrent.CompletableFuture.completedFuture(
+                        new Quote(e, Math.abs(e.getCurrentFloor() - floor)));
+            }
+            @Override
             int notifyElevatorTrip(ElevatorTracker.ElevatorInfo e, int from, int to) {
                 return offline.contains(e.getId()) ? -1 : 7;
             }
@@ -122,5 +127,20 @@ class CentralServiceTest {
     @Test
     void forwardsAcceptedEstimate() throws InvalidFloorException {
         assertEquals(7, service.dispatch(1, 8).seconds());
+    }
+
+    @Test
+    void choosesFasterCarDespiteDistance() throws InvalidFloorException {
+        tracker.updateFloor("B", 6);
+        var dispatcher = new CentralService(tracker, 10) {
+            @Override
+            java.util.concurrent.CompletableFuture<Quote> quote(ElevatorTracker.ElevatorInfo e, int floor) {
+                return java.util.concurrent.CompletableFuture.completedFuture(
+                        new Quote(e, "B".equals(e.getId()) ? 5 : 15));
+            }
+            @Override
+            int notifyElevatorTrip(ElevatorTracker.ElevatorInfo e, int from, int to) { return 5; }
+        };
+        assertEquals("B", dispatcher.assignElevator(1, 8));
     }
 }

@@ -145,10 +145,13 @@ public class CentralService {
 
     Assignment dispatch(int pickupFloor, int destinationFloor) throws InvalidFloorException {
         validateTrip(pickupFloor, destinationFloor);
-        var tried = new java.util.HashSet<String>();
-        ElevatorTracker.ElevatorInfo chosen;
-        while ((chosen = findBestElevator(pickupFloor, tried)) != null) {
-            tried.add(chosen.getId());
+        var quotes = tracker.getAllElevators().stream()
+                .filter(e -> "OK".equals(e.getOperationalStatus()))
+                .map(e -> quote(e, pickupFloor)).toList();
+        var candidates = quotes.stream().map(f -> f.join()).filter(q -> q.seconds() >= 0)
+                .sorted(java.util.Comparator.comparingInt(Quote::seconds)).toList();
+        for (Quote candidate : candidates) {
+            var chosen = candidate.car();
             int seconds = notifyElevatorTrip(chosen, pickupFloor, destinationFloor);
             if (seconds >= 0) return new Assignment(chosen.getId(), seconds);
         }
@@ -219,5 +222,17 @@ public class CentralService {
      */
     public int getMaxFloors() {
         return maxFloors;
+    }
+
+    record Quote(ElevatorTracker.ElevatorInfo car, int seconds) { }
+
+    java.util.concurrent.CompletableFuture<Quote> quote(ElevatorTracker.ElevatorInfo car, int floor) {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + car.getPort()
+                + "/api/v1/elevators/" + car.getId() + "/estimate?pickup=" + floor))
+                .timeout(java.time.Duration.ofSeconds(1)).GET().build();
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(r -> new Quote(car, r.statusCode() == 200 && r.body().matches("[0-9]{1,9}")
+                        ? Integer.parseInt(r.body()) : -1))
+                .exceptionally(ex -> new Quote(car, -1));
     }
 }

@@ -303,6 +303,8 @@ public class ElevatorActionsTest {
     public void includesEarlierStopsAndDoorClosing() {
         ElevatorActions car = new ElevatorActions("A", 0, 0, 19);
         assertEquals(3, car.queueTripAndEstimate(3, 8));
+        assertEquals(13, car.estimatePickup(5));
+        assertEquals(java.util.List.of(3, 8), car.getActiveRoute());
         assertEquals(13, car.queueTripAndEstimate(5, 0));
     }
 

@@ -118,6 +118,29 @@ public class ElevatorServer {
         });
 
         // 2. GET /api/v1/elevators/{id}/status
+        server.createContext(basePath + "/estimate", exchange -> {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
+                exchange.close();
+                return;
+            }
+            String query = exchange.getRequestURI().getQuery();
+            if (query == null || !query.matches("pickup=[0-9]{1,3}")) {
+                sendJson(exchange, 400, "{}");
+                return;
+            }
+            if (elevator.getOperationalStatus() != ElevatorActions.OperationalStatus.OK) {
+                sendJson(exchange, 503, "{}");
+                return;
+            }
+            try {
+                int seconds = elevator.estimatePickup(Integer.parseInt(query.substring(7)));
+                sendJson(exchange, 200, Integer.toString(seconds));
+            } catch (IllegalArgumentException invalid) {
+                sendJson(exchange, 400, "{}");
+            }
+        });
+
         server.createContext(basePath + "/status", exchange -> {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(405, -1);
